@@ -19,6 +19,10 @@ def checkout(name, cache):
     target = cache/name
     if not target.exists():
         run('git', 'clone', '--no-checkout', url, str(target))
+    elif subprocess.check_output([
+        'git', '-C', str(target), 'status', '--porcelain', '--untracked-files=all', '--ignored', '--ignore-submodules=none'
+    ]):
+        raise SystemExit(f'Local files or edits in {name} cache. Use a fresh --cache directory.')
     run('git', '-C', str(target), 'checkout', '--detach', revision)
     run('git', '-C', str(target), 'submodule', 'update', '--init', '--recursive')
     return target
@@ -62,12 +66,11 @@ def main():
         dest.write_text(p.read_text().replace('@HOME@', str(home)))
     dest = stage/'.config/DankMaterialShell/plugins/linuxWallpaperEngine'
     shutil.copytree(plugin, dest, ignore=shutil.ignore_patterns('.git','screenshot.png'))
-    run('git', '-C', str(plugin), 'apply', '--check', str(ROOT/'patches/wallpaper-plugin.patch'))
-    run('git', '-C', str(plugin), 'apply', str(ROOT/'patches/wallpaper-plugin.patch'))
+    # Patch the staged copy only. The cache can be reused even after an interruption.
+    run('git', '-C', str(dest), 'apply', '--no-index', str(ROOT/'patches/wallpaper-plugin.patch'))
     for rel in ['LinuxWallpaperEnginePlugin.qml', 'js/CommandBuilder.js']:
-        target=dest/rel
-        target.write_text((plugin/rel).read_text().replace('@HOME@', str(home)))
-    run('git', '-C', str(plugin), 'restore', '.')
+        target = dest/rel
+        target.write_text(target.read_text().replace('@HOME@', str(home)))
     print(f'Staged desktop bundle: {stage}')
     if not args.apply:
         print('Review staged files. Nothing was installed or restarted.')

@@ -12,6 +12,8 @@ Ensure `en_US.UTF-8` is generated before starting the session. The shipped sessi
 
 From the repository root, run `python3 install.py --stage ./staged-home`. It fetches the pinned DMS sources and submodule plus the wallpaper plugin, then renders `@HOME@` placeholders. It does not build DMS core: install the matching core package separately.
 
+Keep rendered files private. The repository ignores `staged-home/` and `staged-home-*/`. Choose a directory outside the repository for other stage names. If the source cache contains local edits or extra files, pass a fresh directory with `--cache` to preserve them.
+
 Inspect `.config/hypr`, `.config/DankMaterialShell`, `.config/theme-manager` and the user services. The display configuration uses automatic preferred modes; set your refresh rate and outputs locally. The templates assume a normal home path without quote characters.
 
 The installer uses real file copies. Changes to installed files do not change the repository. Existing managed files are backed up under `~/.local/state/dotfiles/backups/<timestamp>/`. Unmanaged files remain in place. Review old DMS service drop-ins to avoid an older `DMS_SHELL_DIR` override taking precedence.

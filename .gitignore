@@ -1,4 +1,11 @@
 staged-home/
+staged-home-*/
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 .cache/
 __pycache__/
 *.pyc
