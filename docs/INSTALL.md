@@ -2,7 +2,7 @@
 
 ## Dependencies
 
-Use the exported versions in the README. Install the distribution packages for Hyprland, DMS, Quickshell, uwsm, Alacritty, Dolphin, udiskie/UDisks2, PipeWire/WirePlumber, NetworkManager, BlueZ, wl-clipboard, Satty, Python, PyGObject, GTK 4 and Git. Enable your normal network, Bluetooth and audio services. DMS manages their UI; it does not replace the underlying daemons. Noto Sans, Noto Sans Mono, DejaVu Sans and the Breeze cursor are used.
+Use the exported versions in the README. Install the distribution packages for Hyprland, DMS (`dux-shell` with its matching `dux-qt-runtime`), Quickshell, uwsm, Alacritty, Dolphin, udiskie/UDisks2, PipeWire/WirePlumber, NetworkManager, BlueZ, wl-clipboard, Satty, Python, PyGObject, GTK 4 and Git. Enable your normal network, Bluetooth and audio services. DMS manages their UI; it does not replace the underlying daemons. Noto Sans, Noto Sans Mono, DejaVu Sans and the Breeze cursor are used.
 
 `gsr-ui` is optional. Remove it from the start-session service list if GPU Screen Recorder UI is not installed. gThumb and Video Trimmer are optional media components. The wallpaper policy requires `nvidia-smi`; without usable GPU metrics it disables inactive VRAM prewarming. The active wallpaper renderer still needs its own GPU memory.
 
@@ -14,9 +14,9 @@ From the repository root, run `python3 install.py --stage ./staged-home`. It fet
 
 Keep rendered files private. The repository ignores `staged-home/` and `staged-home-*/`. Choose a directory outside the repository for other stage names. If the source cache contains local edits or extra files, pass a fresh directory with `--cache` to preserve them.
 
-Inspect `.config/hypr`, `.config/DankMaterialShell`, `.config/theme-manager` and the user services. The display configuration uses automatic preferred modes; set your refresh rate and outputs locally. The templates assume a normal home path without quote characters.
+Inspect `.config/hypr`, `.config/dms`, `.config/theme-manager` and the user services. The display configuration uses automatic preferred modes; set your refresh rate and outputs locally. The templates assume a normal home path without quote characters.
 
-The installer uses real file copies. Changes to installed files do not change the repository. Existing managed files are backed up under `~/.local/state/dotfiles/backups/<timestamp>/`. Unmanaged files remain in place. Review old DMS service drop-ins to avoid an older `DMS_SHELL_DIR` override taking precedence.
+The installer uses real file copies. Changes to installed files do not change the repository. Existing managed files are backed up under `~/.local/state/dotfiles/backups/<timestamp>/`. Unmanaged files remain in place. Review old DMS service drop-ins (for example an older `10-ui-logo.conf`) and remove stale ones so only `10-custom-ui.conf` sets `DMS_SHELL_DIR` before starting the session.
 
 Install with `python3 install.py --stage ./staged-home-install --apply`. Then:
 

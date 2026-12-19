@@ -2,8 +2,9 @@
 
 | Component | Source | Revision |
 | --- | --- | --- |
-| DankMaterialShell | https://github.com/AvengeMedia/DankMaterialShell | 2db7646fe3ab47fddfdb8723f2da07d61a0d47ac (v1.6.2) |
-| Dank QML Common | DMS submodule | 26396ce432d6c71c3f5367438f96f4a8d667e160 |
+| Dux Shell (DMS) | https://github.com/duxlabs-dev/dux-shell | 52f8e6d44ec9b71078787df55e31fa548709e003 (v2.2.1) |
+| Dux QML Common | dux-shell submodule | e34fbea8972dfa64049ffc4cfd009d94cde0ee9e |
+| Dux Qt Runtime | dux-shell submodule | f87837a7af6e4307d8e806c6887276d23563dd79 |
 | DMS Wallpaper Engine plugin | https://github.com/sgtaziz/dms-wallpaperengine | e96718f5038f54546311a239ef0f6622f15c515a |
 | linux-wallpaperengine | https://github.com/Almamu/linux-wallpaperengine | b016d7d1fdcf4e5fd2f9c9fa420a8aaa07fee02d |
 | Video Trimmer | https://gitlab.gnome.org/YaLTeR/video-trimmer | 1c75471cc01ac3b58f2995814870ce5074932d3b (v26.03.1) |

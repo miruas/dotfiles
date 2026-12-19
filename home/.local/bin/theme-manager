@@ -33,7 +33,7 @@ def ipc(target,action,*args):
 def workshop_items():
     folders=[HOME/'.local/share/Steam/steamapps/workshop/content/431960',HOME/'.steam/steam/steamapps/workshop/content/431960']
     try:
-        plugins=json.loads((HOME/'.config/DankMaterialShell/plugin_settings.json').read_text())
+        plugins=json.loads((HOME/'.config/dms/plugin_settings.json').read_text())
         path=plugins.get('linuxWallpaperEngine',{}).get('backgroundsDir')
         if path:folders.append(Path(path))
     except (FileNotFoundError,ValueError):pass
@@ -207,7 +207,7 @@ class Manager(Gtk.Application):
             LayerShell.set_exclusive_zone(win,-1)
             LayerShell.set_keyboard_mode(win,LayerShell.KeyboardMode.ON_DEMAND)
             try:
-                bars=json.loads((HOME/'.config/DankMaterialShell/settings.json').read_text()).get('barConfigs',[])
+                bars=json.loads((HOME/'.config/dms/settings.json').read_text()).get('barConfigs',[])
                 bar=next((b for b in bars if b.get('enabled',True) and b.get('position',0)==0),{})
                 top=0 if bar.get('attachToScreenEdge',False) else int(bar.get('spacing',4))
             except (OSError,ValueError):top=4

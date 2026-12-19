@@ -9,7 +9,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 PINS = {
-    'dms': ('https://github.com/AvengeMedia/DankMaterialShell.git', '2db7646fe3ab47fddfdb8723f2da07d61a0d47ac'),
+    'dms': ('https://github.com/duxlabs-dev/dux-shell.git', '52f8e6d44ec9b71078787df55e31fa548709e003'),
     'plugin': ('https://github.com/sgtaziz/dms-wallpaperengine.git', 'e96718f5038f54546311a239ef0f6622f15c515a'),
 }
 def run(*args):
@@ -54,7 +54,7 @@ def main():
         parser.error('Staging directory must be empty')
     dms = checkout('dms', args.cache)
     plugin = checkout('plugin', args.cache)
-    shell = stage/'.local/share/dms-custom-ui/1.6.2'
+    shell = stage/'.local/share/dms-custom-ui/2.2.1'
     shutil.copytree(dms/'quickshell', shell, symlinks=False)
     overlay(ROOT/'home', stage, home)
     for p in (ROOT/'overlays/dms').rglob('*'):
@@ -64,7 +64,7 @@ def main():
             continue
         dest = shell/rel;dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_text(p.read_text().replace('@HOME@', str(home)))
-    dest = stage/'.config/DankMaterialShell/plugins/linuxWallpaperEngine'
+    dest = stage/'.config/dms/plugins/linuxWallpaperEngine'
     shutil.copytree(plugin, dest, ignore=shutil.ignore_patterns('.git','screenshot.png'))
     # Patch the staged copy only. The cache can be reused even after an interruption.
     run('git', '-C', str(dest), 'apply', '--no-index', str(ROOT/'patches/wallpaper-plugin.patch'))

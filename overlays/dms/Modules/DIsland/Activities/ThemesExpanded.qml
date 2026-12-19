@@ -4,12 +4,13 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 import qs.Services
 
 FocusScope {
     id: root
     required property var controller
+    property var effectiveScreen: null
     property var presets: []
     property string selected: ""
     property string message: ""
@@ -87,7 +88,7 @@ FocusScope {
     }
     Process {
         id: submit
-        onExited: (code, status) => {
+        onExited: code => {
             if (code !== 0) { root.busy = false; root.message = "Could not start the theme switch."; }
         }
     }
@@ -110,13 +111,13 @@ FocusScope {
                 font.weight: Font.DemiBold
                 color: Theme.surfaceText
             }
-            DankButton {
+            DButton {
                 id: settingsButton
                 text: "Settings"
                 iconName: "settings"
                 onClicked: { settings.running = true; root.controller.requestCollapse(); }
             }
-            DankButton {
+            DButton {
                 id: closeButton
                 iconName: "close"
                 width: 40
@@ -223,6 +224,5 @@ FocusScope {
         }
     }
     Keys.onEscapePressed: root.controller.requestCollapse()
-    Component.onCompleted: root.controller.markVisualsReady("themes")
     Component.onDestruction: { root.controller.setVisualsReady("themes", false) }
 }

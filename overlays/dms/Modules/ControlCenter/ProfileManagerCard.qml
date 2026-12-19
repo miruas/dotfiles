@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
 import qs.Common
-import qs.Widgets
+import qs.DCommon.Widgets
 
 Rectangle {
     id: root
@@ -63,7 +63,7 @@ Rectangle {
             onStreamFinished: root.outputText = text
         }
 
-        onExited: (code, status) => {
+        onExited: code => {
             try {
                 const result = JSON.parse(root.outputText);
                 if (result.ok) {
@@ -132,7 +132,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
-                DankIcon {
+                DIcon {
                     color: Theme.surfaceText
                     name: "tune"
                     size: 20
@@ -180,7 +180,7 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: 6
 
-                        DankIcon {
+                        DIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.surfaceVariantText
                             name: modelData.icon

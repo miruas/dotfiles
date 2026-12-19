@@ -1,6 +1,6 @@
 # Hyprland + Dank rice
 
-My Hyprland setup with DankMaterialShell, an animated theme gallery and matching wallpapers.
+My Hyprland setup with Dux Shell (DMS), an animated theme gallery and matching wallpapers.
 
 ## Showcase
 
@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/2151c0fd-abd3-4091-ad43-17cc03ee7bbd
 
 ## Setup
 
-**Hyprland 0.56.2 (Lua) · DMS 1.6.2 · Quickshell 0.3.1**
+**Hyprland 0.56.2 (Lua) · DMS 2.2.1 · Quickshell 0.3.2**
 
 [Install instructions and dependencies](docs/INSTALL.md)
 

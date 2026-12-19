@@ -2,7 +2,7 @@
 
 ## Session starts with a blank screen
 
-Switch to a TTY and inspect `hyprctl configerrors` and the user service journal. Confirm that Hyprland supports Lua, DMS core matches 1.6.2, the pinned shell source and submodule are present, and `DMS_SHELL_DIR` resolves to the installed shell. Use another available desktop session while repairing. Do not repeatedly start competing shell instances.
+Switch to a TTY and inspect `hyprctl configerrors` and the user service journal. Confirm that Hyprland supports Lua, DMS core matches 2.2.1, the pinned shell source and submodule are present, and `DMS_SHELL_DIR` resolves to the installed shell. If `dms run --session` exits with status 127 and the journal or `ldd` reports missing `libdux-qt-runtime.so.0` or `libdux-qt-base.so.0`, install the matching `dux-qt-runtime` package and run `systemctl --user reset-failed dank-hyprland.service` before retrying. Use another available desktop session while repairing. Do not repeatedly start competing shell instances.
 
 ## Applications disappear with the shell
 
