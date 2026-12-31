@@ -32,6 +32,10 @@ For live wallpapers, first build the engine using `./build-wallpaper-engine.sh`,
 
 The wallpaper plugin is initially disabled and theme wallpaper links are empty. Configure these through the theme settings. The optional Profile Manager card requires `--profile-ui` and the separate manual hardware setup.
 
+## OpenCode Link
+
+[OpenCode Link](../optional/opencode-link/README.md) is my optional Android companion for a shared OpenCode session in Konsole. The desktop installer leaves the phone, OpenCode settings and pairing untouched. You can [build the APK](../optional/opencode-link/README.md#build-the-apk) and run its offline checks independently. Live chat also needs a matching Android host and an authenticated link to the desktop.
+
 ## Restore previous files
 
 Exit the Hyprland session before restoring. Copy the backed-up files to their corresponding home paths, remove files newly introduced by this repository that you no longer want, and run `systemctl --user daemon-reload`. Disable the two cache services if reverting them. A backup contains only files that were replaced, not a full home snapshot. The installer never changes disk mounts, root services, boot settings or package versions.

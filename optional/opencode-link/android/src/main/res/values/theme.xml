@@ -1,0 +1,26 @@
+<resources>
+    <color name="launcher">#191D25</color>
+    <color name="paper">#FFFFFF</color>
+    <color name="ink">#16181E</color>
+    <color name="muted">#555B69</color>
+    <color name="hint">#666D7C</color>
+    <color name="surface">#F3F4F7</color>
+    <color name="button">#E9EBF0</color>
+    <color name="user">#E6EFFF</color>
+    <color name="accent">#155AC6</color>
+    <color name="link">#155AC6</color>
+    <color name="active">#08734B</color>
+    <color name="danger">#AC351D</color>
+    <style name="CodeTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorAccent">@color/link</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowSplashScreenBackground">@color/paper</item>
+    </style>
+</resources>

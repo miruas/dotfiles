@@ -10,6 +10,8 @@
 | Video Trimmer | https://gitlab.gnome.org/YaLTeR/video-trimmer | 1c75471cc01ac3b58f2995814870ce5074932d3b (v26.03.1) |
 | gThumb extension ABI | https://gitlab.gnome.org/GNOME/gthumb | 3.12.12 |
 
+[OpenCode Link](../optional/opencode-link/README.md) includes my Android client, desktop integration and terminal plugin. It uses a separate installation of [OpenCode](https://opencode.ai/) and can use [computer-use-linux](https://github.com/agent-sh/computer-use-linux) for desktop interaction. The repository contains the integration source. Install these external programs separately.
+
 Original custom scripts, documentation and patches in this repository are GPL-3.0-or-later. DMS-derived QML retains its upstream MIT terms; see `licenses/DMS-MIT.txt`. The Linux wallpaper engine and Video Trimmer are GPL projects; their license texts are retained in `licenses/`. The gThumb bridge is source only and uses the GPL-compatible application API.
 
 The pinned third-party wallpaper plugin repository does not provide a standalone license file. Its custom changes are distributed as a patch against the pinned upstream source, with upstream attribution retained; no license grant for the upstream project is inferred. Check the upstream project's terms before redistributing its full source.

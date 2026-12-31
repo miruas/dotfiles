@@ -1,0 +1,24 @@
+# Generated builds and local enrollment material
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.der
+*.keys
+*.bin
+*.class
+*.dex
+*.csr
+*.crt
+*.cer
+*.p8
+*.pk8
+*.p12
+*.pfx
+local.properties
+service.json
+.venv/
+.pytest_cache/
+.idea/
+.gradle/
