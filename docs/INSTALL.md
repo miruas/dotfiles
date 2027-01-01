@@ -1,41 +1,67 @@
-# Installation and rollback
+# Arch Linux setup
+
+I run Hyprland 0.57.2 with the Lua configuration, Dux Shell 2.1.2 and Quickshell 0.3.2. The DMS executable and the QML it loads have independent versions. My current session uses the **First Light** interface. Choose the matching files for your setup.
+
+| Installer option | DMS core | QML base | Desktop |
+| --- | --- | --- | --- |
+| `--shell first-light` (default) | 2.1.2 | 1.6.2 | First Light lock screen, per-output wheel handling, on-demand wallpapers |
+| `--shell dux` | 2.2.1 | 2.2.1 | Alternate Dux interface with adaptive wallpaper prewarming |
+
+Both variants install the same Hyprland configuration, user services and palettes. The installer fetches [pinned interface sources](UPSTREAM.md) and the wallpaper plugin. Install the matching core, its runtime dependencies and the rest of the desktop separately. Local package versions can drift on a rolling system.
 
 ## Dependencies
 
-Use the exported versions in the README. Install the distribution packages for Hyprland, DMS (`dux-shell` with its matching `dux-qt-runtime`), Quickshell, uwsm, Alacritty, Dolphin, udiskie/UDisks2, PipeWire/WirePlumber, NetworkManager, BlueZ, wl-clipboard, Satty, Python, PyGObject, GTK 4 and Git. Enable your normal network, Bluetooth and audio services. DMS manages their UI; it does not replace the underlying daemons. Noto Sans, Noto Sans Mono, DejaVu Sans and the Breeze cursor are used.
+| Component | What I use |
+| --- | --- |
+| Session | Hyprland with Lua support, uwsm, systemd user services, D-Bus, DMS (`dux-shell`) and Quickshell |
+| Portal and files | `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, Dolphin, udiskie and UDisks2 |
+| Theme tools | Python 3.11+, PyGObject, GTK 4, Git, the DMS theme generator and `plasma-apply-colorscheme` from `plasma-workspace` |
+| Terminal and capture | Alacritty, wl-clipboard and Satty. Fastfetch is optional. |
+| Fonts and icons | Noto Sans, Noto Sans Mono, DejaVu Sans, Breeze icons and the Breeze cursor |
+| Status and controls | PipeWire, WirePlumber, NetworkManager and BlueZ |
 
-`gsr-ui` is optional. Remove it from the start-session service list if GPU Screen Recorder UI is not installed. gThumb and Video Trimmer are optional media components. The wallpaper policy requires `nvidia-smi`; without usable GPU metrics it disables inactive VRAM prewarming. The active wallpaper renderer still needs its own GPU memory.
+I use an English session with `en_US.UTF-8` and a US keyboard. Check `locale -a` and change the locale and `kb_layout` in the templates if needed. Enable the audio, network and Bluetooth services you use. The launcher completes KWallet startup only when an existing session supplies the socket and helper.
 
-Ensure `en_US.UTF-8` is generated before starting the session. The shipped session environment is English. To change the entire operating system language, edit `/etc/locale.gen`, run `sudo locale-gen`, then `sudo localectl set-locale LANG=en_US.UTF-8`. This is a manual system-wide choice.
+Optional tools include [Layer](https://github.com/miruas/layer-recorder), GPU Screen Recorder UI, `wl-clip-persist` with `--disable-timestamps` support and the [media tools](MEDIA.md). Session startup skips the recorder and clipboard services when their executables are missing. Clipboard persistence keeps the current selection available after the source app exits. Leave it off if you prefer selections to disappear with the source app.
 
-## Stage and review
+## Preview the files
 
-From the repository root, run `python3 install.py --stage ./staged-home`. It fetches the pinned DMS sources and submodule plus the wallpaper plugin, then renders `@HOME@` placeholders. It does not build DMS core: install the matching core package separately.
-
-Keep rendered files private. The repository ignores `staged-home/` and `staged-home-*/`. Choose a directory outside the repository for other stage names. If the source cache contains local edits or extra files, pass a fresh directory with `--cache` to preserve them.
-
-Inspect `.config/hypr`, `.config/dms`, `.config/theme-manager` and the user services. The display configuration uses automatic preferred modes; set your refresh rate and outputs locally. The templates assume a normal home path without quote characters.
-
-The installer uses real file copies. Changes to installed files do not change the repository. Existing managed files are backed up under `~/.local/state/dotfiles/backups/<timestamp>/`. Unmanaged files remain in place. Review old DMS service drop-ins (for example an older `10-ui-logo.conf`) and remove stale ones so only `10-custom-ui.conf` sets `DMS_SHELL_DIR` before starting the session.
-
-Install with `python3 install.py --stage ./staged-home-install --apply`. Then:
+From the checkout, use an empty directory for each preview. No desktop session is needed to stage files.
 
 ```sh
-systemctl --user daemon-reload
-systemctl --user enable wallpaper-ram-cache.service wallpaper-gpu-cache-policy.service
-mkdir -p "$HOME/Pictures/Wallpapers"
+python3 scripts/validate.py
+python3 -B -m unittest discover -s tests -v
+python3 install.py --stage ./staged-home
 ```
 
-The session launcher starts DMS, udiskie and the optional recorder. The cache services belong to `graphical-session.target`. Log out and choose the Hyprland session supplied by your distribution, preferably its uwsm variant. Keep another desktop session available for recovery. Do not start Plasma or KWin inside Hyprland; using a KDE application does not start the Plasma desktop.
+Use `--shell dux` for the alternate interface. Add `--profile-ui` only when configuring the [optional hardware bridge](PROFILE-MANAGER.md). Use the same options for the preview and installation. A different target home can be rendered with `--home`. Use a standard absolute home path without spaces or quote characters.
 
-For live wallpapers, first build the engine using `./build-wallpaper-engine.sh`, install Steam Wallpaper Engine, subscribe to your own supported scenes and enable the DMS plugin in its settings. The builder needs a C++20 compiler, CMake, Ninja/Make, Wayland development tools, OpenGL/GLEW/GLUT, SDL2, MPV/FFmpeg, PulseAudio, DBus, FreeType, LZ4, zlib and the upstream submodules. It downloads a large CEF runtime. `BUILD_JOBS=4` is the default. Nothing is built automatically by the desktop installer.
+Review these files before installing.
 
-The wallpaper plugin is initially disabled and theme wallpaper links are empty. Configure these through the theme settings. The optional Profile Manager card requires `--profile-ui` and the separate manual hardware setup.
+- `.config/hypr/` contains the [shortcuts](SHORTCUTS.md), [monitor rules](DISPLAYS.md), launcher and session startup.
+- `.config/dms/`, `.config/theme-manager/` and `.local/share/dms-custom-ui/` hold preferences, themes and the patched QML. The First Light patch sends its legacy settings and state paths to `dms`. It leaves any existing legacy directories alone.
+- `.config/systemd/user/` holds the service units. Check `systemctl --user cat dank-hyprland.service` for older overrides, especially `10-ui-logo.conf` or `20-first-light-lock.conf`. Keep one effective `DMS_SHELL_DIR`.
+- `.config/gtk-3.0/`, `.config/gtk-4.0/`, `.config/alacritty/`, `.config/fastfetch/` and `.config/xdg-desktop-portal/` also affect applications outside Hyprland. Review them if you share a home directory with another desktop.
+
+Keep the rendered tree private. It contains the local home path. The default source cache lives at `~/.cache/dotfiles-sources`. If a cached checkout has local changes or extra files, pass a fresh directory with `--cache` to preserve those edits. Patches apply only to the staged copies.
+
+## Install
+
+Keep a working session or TTY available. The command below re-stages the default variant, backs up each existing managed file and copies the new files into your home. It leaves unmanaged files alone and does not restart the compositor.
+
+```sh
+python3 install.py --stage ./staged-home-install --apply
+systemctl --user daemon-reload
+```
+
+Log out and select the Hyprland session, preferably the uwsm entry. If you use a direct session, the startup script imports the environment into the user manager. Then check `hyprctl configerrors` and `systemctl --user status dank-hyprland.service`.
+
+Open **Super + Alt + T** to choose a palette. Set a lock screen image in DMS and configure your own [wallpaper links](WALLPAPERS.md). The initial profile uses a plain dark lock screen, empty wallpaper links and a disabled live plugin. The installer leaves the system greeter, authentication settings, hardware services and wallpaper cache services alone.
 
 ## OpenCode Link
 
-[OpenCode Link](../optional/opencode-link/README.md) is my optional Android companion for a shared OpenCode session in Konsole. The desktop installer leaves the phone, OpenCode settings and pairing untouched. You can [build the APK](../optional/opencode-link/README.md#build-the-apk) and run its offline checks independently. Live chat also needs a matching Android host and an authenticated link to the desktop.
+[OpenCode Link](../optional/opencode-link/README.md) is my Android companion for a shared OpenCode session in Konsole. The desktop installer leaves the phone, OpenCode settings and pairing untouched. You can [build the APK](../optional/opencode-link/README.md#build-the-apk) and run its offline checks independently. Live chat also needs a matching Android host and an authenticated link to the desktop.
 
 ## Restore previous files
 
-Exit the Hyprland session before restoring. Copy the backed-up files to their corresponding home paths, remove files newly introduced by this repository that you no longer want, and run `systemctl --user daemon-reload`. Disable the two cache services if reverting them. A backup contains only files that were replaced, not a full home snapshot. The installer never changes disk mounts, root services, boot settings or package versions.
+Exit Hyprland before restoring. Find the backup directory printed during installation under `~/.local/state/dotfiles/backups/`. Each backup contains the files or symlinks that were replaced. Restore the affected paths, remove any newly installed files you no longer want and reload the user manager with `systemctl --user daemon-reload`. Disable any cache services you explicitly enabled if you are removing their scripts. See [Troubleshooting](TROUBLESHOOTING.md) for session checks.

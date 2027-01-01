@@ -1,8 +1,14 @@
 # Media tools
 
-Install gThumb 3.12.12 and Video Trimmer 26.03.1. gThumb handles images, GIFs and video browsing. Video Trimmer is a separate focused editor.
+My current packages include gThumb 4.0.4 and Video Trimmer 26.03.1. Hyprland floats both windows. The Video Trimmer wrapper uses the locally patched player when present and falls back to the installed package.
 
-## Trim Video button
+## Recording and editing
+
+I use [Layer](https://github.com/miruas/layer-recorder) for replay capture and editing. When `~/.local/bin/layer` exists, **Super + Alt + Z** opens the editor in a centered floating window. Install Layer separately. The standard `gsr-ui` user service starts when available. If you use your own recorder daemon, check its startup configuration to avoid launching two copies.
+
+## Optional gThumb 3.12 button
+
+The [extension source](../media/trim_bridge.c) targets the 3.12.12 extension API. Use it only with a matching 3.12 build. Skip this step on the current gThumb 4 setup.
 
 Build the source extension with `cd media && ./build-extension.sh`. It needs the matching gThumb development headers, GCC, GTK 3 and gio-unix pkg-config metadata. Manually install `libtrim_bridge.so` and `trim_bridge.extension` in your distribution's gThumb extension directory, normally `/usr/lib/gthumb/extensions/`, using root privileges. This path is distribution-specific.
 
@@ -16,15 +22,12 @@ Playback seeks to the selection start when outside the interval, and pauses at t
 
 ## Defaults
 
-Set gThumb as the preferred image and video viewer through your file manager, or set the MIME types you use explicitly:
+I open GIFs and videos in Video Trimmer by default. Here are the optional commands for these associations.
 
 ```sh
-xdg-mime default org.gnome.gThumb.desktop image/png
-xdg-mime default org.gnome.gThumb.desktop image/jpeg
-xdg-mime default org.gnome.gThumb.desktop image/gif
-xdg-mime default org.gnome.gThumb.desktop image/webp
-xdg-mime default org.gnome.gThumb.desktop video/mp4
-xdg-mime default org.gnome.gThumb.desktop video/webm
+xdg-mime default org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop image/gif
+xdg-mime default org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop video/mp4
+xdg-mime default org.gnome.gitlab.YaLTeR.VideoTrimmer.desktop video/webm
 ```
 
-The installer does not overwrite your full MIME database. The Hyprland rules make both applications float by default.
+The installer leaves your existing MIME preferences alone.

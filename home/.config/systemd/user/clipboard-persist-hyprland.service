@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep copied content available after applications close
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecCondition=/bin/sh -c 'case "$XDG_CURRENT_DESKTOP" in *Hyprland*) exit 0;; *) exit 1;; esac'
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env wl-clip-persist --clipboard regular --disable-timestamps
+Restart=on-failure
+RestartSec=3

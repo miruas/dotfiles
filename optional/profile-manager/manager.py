@@ -165,6 +165,24 @@ def set_performance(value, persist=True):
         apply_cpu(previous, baseline)
         raise
 
+def gpu_telemetry():
+    # A driver reload can take the GPU sensor offline while CPU and fan readings still work.
+    try:
+        result = run('/usr/bin/nvidia-smi',
+                     '--query-gpu=temperature.gpu,clocks.gr,clocks.mem,power.limit,power.draw,utilization.gpu',
+                     '--format=csv,noheader,nounits')
+        rows = result.splitlines()
+        values = [part.strip() for part in rows[0].split(',')] if len(rows) == 1 else []
+        if len(values) != 6:
+            raise ValueError('Expected one GPU with six metrics')
+        return values, None
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        message = ('NVIDIA driver and library versions differ.'
+                   if 'Driver/library version mismatch' in str(exc)
+                   else 'GPU readings are unavailable.')
+        return [None] * 6, message
+
+
 def snapshot():
     baseline = json.loads((CONFIG/'baseline.json').read_text())
     data, modes = fan_modes()
@@ -181,7 +199,7 @@ def snapshot():
     performance = 'low' if lact_profile == LOW_PROFILE and max_freq <= OPTIONS['low_cpu_khz'] and ppd == 'power-saver' else 'max' if lact_profile == baseline['lact_max_profile'] and max_freq > OPTIONS['low_cpu_khz'] and ppd == 'performance' else 'custom'
     cpu_hw = hwmon(OPTIONS['cpu_hwmon'])
     fan_hw = hwmon(OPTIONS['fan_hwmon'])
-    gpu = run('/usr/bin/nvidia-smi','--query-gpu=temperature.gpu,clocks.gr,clocks.mem,power.limit,power.draw,utilization.gpu','--format=csv,noheader,nounits').split(', ')
+    gpu, gpu_warning = gpu_telemetry()
     def numeric(v):
         try: return float(v)
         except (TypeError,ValueError): return None
@@ -198,6 +216,7 @@ def snapshot():
             'cpu_temp':round(int(read(cpu_hw/'temp1_input','0'))/1000,1) if cpu_hw else None,
             'cpu_clock':round(int(read(p/'scaling_cur_freq','0'))/1e6,2),
             'cpu_limit':round(max_freq/1e6,2),'cpu_power':cpu_power,
+            'gpu_warning':gpu_warning,
             'gpu_temp':numeric(gpu[0]),'gpu_clock':numeric(gpu[1]),'gpu_memory':numeric(gpu[2]),
             'gpu_power_limit':numeric(gpu[3]),'gpu_power':numeric(gpu[4]),'gpu_load':numeric(gpu[5]),
             'fan_rpm':int(read(fan_hw/(OPTIONS['fan_channel']+'_input'),'0')) if fan_hw else None,

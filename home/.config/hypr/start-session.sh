@@ -20,10 +20,21 @@ export LC_TELEPHONE=en_US.UTF-8
 export LC_MEASUREMENT=en_US.UTF-8
 export LC_IDENTIFICATION=en_US.UTF-8
 export LANGUAGE=en_US:en
+# Complete wallet startup only when the session already supplied its socket.
+if [ -x /usr/lib/pam_kwallet_init ] && [ -n "${PAM_KWALLET5_LOGIN:-}" ] && [ -S "$PAM_KWALLET5_LOGIN" ]; then
+    /usr/lib/pam_kwallet_init || true
+fi
 if uwsm check is-active compositor-only; then
     uwsm finalize HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE MANGOHUD QT_QPA_PLATFORM ELECTRON_OZONE_PLATFORM_HINT TERMINAL LANG LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY LC_MESSAGES LC_PAPER LC_NAME LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION LANGUAGE
 else
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE MANGOHUD QT_QPA_PLATFORM ELECTRON_OZONE_PLATFORM_HINT TERMINAL LANG LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY LC_MESSAGES LC_PAPER LC_NAME LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT LC_IDENTIFICATION LANGUAGE
     systemctl --user start hyprland-dank-session.target
 fi
-systemctl --user start --no-block dank-hyprland.service udiskie-hyprland.service gsr-ui-hyprland.service
+set -- dank-hyprland.service udiskie-hyprland.service screen-active-hyprland.service
+if command -v gsr-ui >/dev/null 2>&1; then
+    set -- "$@" gsr-ui-hyprland.service
+fi
+if PATH="$HOME/.local/bin:$PATH" command -v wl-clip-persist >/dev/null 2>&1; then
+    set -- "$@" clipboard-persist-hyprland.service
+fi
+systemctl --user start --no-block "$@"

@@ -1,10 +1,12 @@
 # Optional Profile Manager
 
-This section adapts the supplied rice guide into an English, hardware-independent setup reference. The bridge is deliberately excluded from the default installation. It runs as root because CPU limits, LACT and CoolerControl require privileged access. The UI talks to a local Unix socket; it does not receive the CoolerControl token.
+I use this card in Control Center to switch cooling and performance profiles independently. The hardware bridge is an optional, separate installation. It runs as root to manage CPU limits, LACT and CoolerControl. The card talks to a local Unix socket, so the CoolerControl token stays with the service.
 
 ## UI
 
-Stage the desktop with `--profile-ui` to include the native card below the connectivity/audio controls in **Super + B**. Cooling offers **Silent**, **Turbo** and **BIOS Controlled**. Performance offers **Low Performance** and **Max Performance**. These are independent selections. CPU/GPU temperatures and fan speed appear on the card. Status polling runs every 2.5 seconds only while the menu is open. Pending selections survive a status request. Selection, hover and press animations use 260, 160 and 120 ms timings.
+Add `--profile-ui` to the [installer](INSTALL.md) for either shell variant to include the native card below the connectivity/audio controls in **Super + B**. Cooling offers **Silent**, **Turbo** and **BIOS Controlled**. Performance offers **Low Performance** and **Max Performance**. These are independent selections. CPU/GPU temperatures and fan speed appear on the card. Status polling runs every 2.5 seconds only while the menu is open. Pending selections survive a status request. Selection, hover and press animations use 260, 160 and 120 ms timings.
+
+If the NVIDIA query fails, the card shows a warning and a dash for the unavailable temperature. CPU and fan readings can still refresh. The optional hardware service still requires the configured LACT and CoolerControl setup. A telemetry warning leaves the selected modes unchanged.
 
 ## Hardware reference
 

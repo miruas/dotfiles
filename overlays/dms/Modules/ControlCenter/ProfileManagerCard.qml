@@ -68,7 +68,7 @@ Rectangle {
                 const result = JSON.parse(root.outputText);
                 if (result.ok) {
                     root.state = result;
-                    root.errorText = "";
+                    root.errorText = result.gpu_warning || "";
                 } else
                     root.errorText = result.error || "Could not apply profile.";
             } catch (e) {

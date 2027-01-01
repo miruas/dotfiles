@@ -2,6 +2,7 @@
 import = ["@HOME@/.config/alacritty/dank-theme.toml"]
 
 [window]
+title = "Alacritty@Arch"
 padding = { x = 12, y = 12 }
 opacity = 1.0
 [font]

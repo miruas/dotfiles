@@ -1,6 +1,6 @@
-# Hyprland + Dank rice
+# Arch Linux · Hyprland + Dank
 
-My Hyprland setup with Dux Shell (DMS), an animated theme gallery and matching wallpapers.
+My Hyprland rice for Arch Linux. I use Dank Island to switch between twelve themes. Each one has its own still image and live scene, and the First Light lock screen picks up the same colors.
 
 ## Showcase
 
@@ -8,12 +8,13 @@ https://github.com/user-attachments/assets/2151c0fd-abd3-4091-ad43-17cc03ee7bbd
 
 ## Features
 
-- Twelve color themes, switched from the native Dank Island gallery.
-- Separate still and live wallpaper links for each theme.
-- Adaptive RAM and NVIDIA VRAM wallpaper caching.
-- Small gaps, flat mouse acceleration and focus follows the pointer.
-- Floating settings and media windows; screenshots copy to the clipboard and open in Satty.
-- Optional cooling and CPU/GPU profiles in Control Center.
+- **Super + Alt + T** opens the animated [theme gallery](docs/WALLPAPERS.md). Live scenes load on demand.
+- **Super + 1–9** and **Super + 0** switch between ten workspaces on each configured screen. Apps open where I launched them, even if I switch away.
+- **Super + Ctrl + Shift + S** puts the monitors to sleep while a virtual output keeps the desktop rendering.
+- **Super + B** opens Control Center with an optional [cooling and performance card](docs/PROFILE-MANAGER.md).
+- **Print** copies a region to the clipboard and opens it in Satty. I use [Layer](https://github.com/miruas/layer-recorder) for recordings.
+- Alacritty follows the selected theme. Fastfetch uses the Arch logo, and GTK apps use Noto Sans with Breeze icons and cursors.
+- Hyprland uses small gaps, flat pointer acceleration and variable refresh rate.
 
 ## OpenCode Link
 
@@ -25,9 +26,9 @@ I built an Android companion for this rice. I can start a chat on my phone, tap 
 
 ## Setup
 
-**Hyprland 0.56.2 (Lua) · DMS 2.2.1 · Quickshell 0.3.2**
+My current session uses **Hyprland 0.57.2** with Lua, **Dux Shell 2.1.2** and **Quickshell 0.3.2**. First Light is my custom interface based on the 1.6.2 QML tree. The installer also supports the 2.2.1 interface with `--shell dux`.
 
-[Install instructions and dependencies](docs/INSTALL.md)
+Read the [Arch Linux setup guide](docs/INSTALL.md) before applying the files. The preview runs without restarting the desktop.
 
 ```sh
 # Preview the configuration in a staging directory.
@@ -39,7 +40,7 @@ python3 install.py --stage ./staged-home-install --apply
 
 ## Configuration
 
-[Shortcuts](docs/SHORTCUTS.md) · [Themes and wallpapers](docs/WALLPAPERS.md) · [Media](docs/MEDIA.md) · [Hardware profiles](docs/PROFILE-MANAGER.md) · [OpenCode Link](optional/opencode-link) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+[Shortcuts](docs/SHORTCUTS.md) · [Displays and workspaces](docs/DISPLAYS.md) · [Themes and wallpapers](docs/WALLPAPERS.md) · [Media](docs/MEDIA.md) · [Hardware profiles](docs/PROFILE-MANAGER.md) · [OpenCode Link](optional/opencode-link) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 [Upstream projects and licenses](docs/UPSTREAM.md)
 

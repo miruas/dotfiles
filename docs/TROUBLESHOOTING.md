@@ -1,17 +1,43 @@
 # Troubleshooting
 
-## Session starts with a blank screen
+## Blank session or the wrong shell
 
-Switch to a TTY and inspect `hyprctl configerrors` and the user service journal. Confirm that Hyprland supports Lua, DMS core matches 2.2.1, the pinned shell source and submodule are present, and `DMS_SHELL_DIR` resolves to the installed shell. If `dms run --session` exits with status 127 and the journal or `ldd` reports missing `libdux-qt-runtime.so.0` or `libdux-qt-base.so.0`, install the matching `dux-qt-runtime` package and run `systemctl --user reset-failed dank-hyprland.service` before retrying. Use another available desktop session while repairing. Do not repeatedly start competing shell instances.
+From a working session or TTY, check the desktop version and the unit that actually started.
 
-## Applications disappear with the shell
+```sh
+Hyprland --verify-config --config "$HOME/.config/hypr/hyprland.lua"
+dms version
+systemctl --user cat dank-hyprland.service
+systemctl --user status dank-hyprland.service
+journalctl --user -u dank-hyprland.service -b -n 50
+```
 
-Applications launch through `launch-app.sh`, using uwsm when available or a separate systemd app scope. Keep this launcher in DMS's launch prefix. Avoid attaching applications to the lifetime of a transient shell process. User services remain tied to the graphical session so logging out still stops session components.
+The [default export](INSTALL.md) pairs Dux Shell 2.1.2 with the First Light interface in `~/.local/share/dms-custom-ui/1.6.2-first-light`. The `--shell dux` variant uses 2.2.1 for both parts. Check that the effective `DMS_SHELL_DIR` points to the version you installed. A later systemd drop-in can override the staged value. After reviewing the drop-ins, run `systemctl --user daemon-reload` and return to Hyprland at the next login.
 
-## Screenshot editing or shortcuts fail
+If the journal shows an unavailable `libdux-qt-runtime.so.0` or `libdux-qt-base.so.0`, check the runtime libraries for your installed core. Run `systemctl --user reset-failed dank-hyprland.service` after fixing the package. Keep just one instance of the shell in the graphical session. Review logs for personal information before sharing.
 
-Confirm the Print key binding in `keybinds.lua`, Satty and wl-clipboard availability, and the DMS core version. The region capture copies the original image immediately; saving an edited copy is a separate Satty action. This repository's validation never triggers screen capture.
+## Theme colors look stale
 
-## Wallpaper transition stalls
+Run `command -v plasma-apply-colorscheme`, check that DMS is generating Alacritty and KDE colors and verify that `~/.config/theme-manager/selected` names a preset. After a successful theme switch, First Light reads its clock, date and focus colors from `~/.local/share/first-light-login/palette.json`. To refresh just those colors, run the following as the desktop user.
 
-Check that the patched engine is installed with its libraries/resources and that the plugin uses `wallpaper-ram-launch`. Check user journals for the RAM and GPU policy daemons and generated state under `~/.local/state/theme-manager`. Check your own workshop scene paths. A released cache requires GPU preparation again; warming cannot make unsupported content work.
+```sh
+python3 -I "$HOME/.local/share/first-light-login/palette.py"
+```
+
+The First Light lock background is dark until you select an image in DMS. See [Themes and wallpapers](WALLPAPERS.md) for live scenes and the separate lock screen setting.
+
+## Apps open on another screen
+
+Check `hyprctl monitors` and `hyprctl workspaces`. Verify the [output names](DISPLAYS.md), then confirm DMS uses `~/.config/hypr/launch-app.sh` as its launch prefix. Leave the adjacent Python launcher executable. The launch rule requests the original workspace. Applications that reuse a process can use the fallback window watcher.
+
+## Monitor stays dark
+
+Reconnect the monitor, run `~/.local/bin/screen-active on` from the graphical session and check `systemctl --user status screen-active-hyprland.service`. Inspect the physical outputs before removing a virtual output. It may still contain the active workspace.
+
+## Screenshot or clipboard shortcut fails
+
+Check Satty, wl-clipboard, the portal services and [the active bindings](SHORTCUTS.md). The screenshot script copies the original region immediately. Saving the edited image in Satty is a separate action. For clipboard persistence, check that `wl-clip-persist` supports `--disable-timestamps` and that its user unit is running.
+
+## Wallpaper takes time to appear
+
+Verify the patched engine, its libraries, the plugin settings and your scene paths. First Light loads each requested scene on demand. Inactive cache services are expected on this setup. If you opted into caching on Dux 2.2.1, inspect the cache service logs and the state in `~/.local/state/theme-manager/`.

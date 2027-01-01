@@ -1,0 +1,1209 @@
+diff --git a/Common/AppUsageHistoryData.qml b/Common/AppUsageHistoryData.qml
+--- a/Common/AppUsageHistoryData.qml
++++ b/Common/AppUsageHistoryData.qml
+@@ -117,7 +117,7 @@
+     FileView {
+         id: settingsFile
+
+-        path: StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/DankMaterialShell/appusage.json"
++        path: StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/dms/appusage.json"
+         blockLoading: true
+         blockWrites: true
+         watchChanges: true
+diff --git a/Common/CacheData.qml b/Common/CacheData.qml
+--- a/Common/CacheData.qml
++++ b/Common/CacheData.qml
+@@ -285,7 +285,7 @@
+     FileView {
+         id: launcherCacheFile
+
+-        path: isGreeterMode ? "" : _stateDir + "/DankMaterialShell/launcher_cache.json"
++        path: isGreeterMode ? "" : _stateDir + "/dms/launcher_cache.json"
+         blockLoading: true
+         blockWrites: true
+         atomicWrites: true
+@@ -295,7 +295,7 @@
+     FileView {
+         id: cacheFile
+
+-        path: isGreeterMode ? "" : _stateDir + "/DankMaterialShell/cache.json"
++        path: isGreeterMode ? "" : _stateDir + "/dms/cache.json"
+         blockLoading: true
+         blockWrites: true
+         atomicWrites: true
+diff --git a/Common/Paths.qml b/Common/Paths.qml
+--- a/Common/Paths.qml
++++ b/Common/Paths.qml
+@@ -15,10 +15,10 @@
+     readonly property url pictures: StandardPaths.standardLocations(StandardPaths.PicturesLocation)[0]
+     readonly property url xdgCache: StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]
+
+-    readonly property url data: `${StandardPaths.standardLocations(StandardPaths.GenericDataLocation)[0]}/DankMaterialShell`
+-    readonly property url state: `${StandardPaths.standardLocations(StandardPaths.GenericStateLocation)[0]}/DankMaterialShell`
+-    readonly property url cache: `${StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]}/DankMaterialShell`
+-    readonly property url config: `${StandardPaths.standardLocations(StandardPaths.GenericConfigLocation)[0]}/DankMaterialShell`
++    readonly property url data: `${StandardPaths.standardLocations(StandardPaths.GenericDataLocation)[0]}/dms`
++    readonly property url state: `${StandardPaths.standardLocations(StandardPaths.GenericStateLocation)[0]}/dms`
++    readonly property url cache: `${StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]}/dms`
++    readonly property url config: `${StandardPaths.standardLocations(StandardPaths.GenericConfigLocation)[0]}/dms`
+
+     readonly property url imagecache: `${cache}/imagecache`
+
+diff --git a/Common/SessionData.qml b/Common/SessionData.qml
+--- a/Common/SessionData.qml
++++ b/Common/SessionData.qml
+@@ -1614,7 +1614,7 @@
+     FileView {
+         id: settingsFile
+
+-        path: isGreeterMode ? "" : StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/DankMaterialShell/session.json"
++        path: isGreeterMode ? "" : StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/dms/session.json"
+         blockLoading: true
+         blockWrites: true
+         atomicWrites: true
+diff --git a/Common/SettingsData.qml b/Common/SettingsData.qml
+--- a/Common/SettingsData.qml
++++ b/Common/SettingsData.qml
+@@ -79,7 +79,7 @@
+     readonly property string _homeUrl: StandardPaths.writableLocation(StandardPaths.HomeLocation)
+     readonly property string _configUrl: StandardPaths.writableLocation(StandardPaths.ConfigLocation)
+     readonly property string _configDir: Paths.strip(_configUrl)
+-    readonly property string pluginSettingsPath: _configDir + "/DankMaterialShell/plugin_settings.json"
++    readonly property string pluginSettingsPath: _configDir + "/dms/plugin_settings.json"
+     readonly property bool qtengineActive: Quickshell.env("QT_QPA_PLATFORMTHEME") === "qtengine" || Quickshell.env("QT_QPA_PLATFORMTHEME_QT6") === "qtengine"
+
+     property bool _loading: false
+@@ -3458,7 +3458,7 @@
+     FileView {
+         id: settingsFile
+
+-        path: isGreeterMode ? "" : StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/DankMaterialShell/settings.json"
++        path: isGreeterMode ? "" : StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/dms/settings.json"
+         blockLoading: true
+         blockWrites: true
+         atomicWrites: true
+diff --git a/Common/Theme.qml b/Common/Theme.qml
+--- a/Common/Theme.qml
++++ b/Common/Theme.qml
+@@ -16,7 +16,7 @@
+     id: root
+     readonly property var log: Log.scoped("Theme")
+
+-    readonly property string stateDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString()) + "/DankMaterialShell"
++    readonly property string stateDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericCacheLocation).toString()) + "/dms"
+     readonly property bool envDisableMatugen: Quickshell.env("DMS_DISABLE_MATUGEN") === "1" || Quickshell.env("DMS_DISABLE_MATUGEN") === "true"
+     readonly property string defaultFontFamily: "Inter Variable"
+     readonly property string defaultMonoFontFamily: "Fira Code"
+@@ -2296,6 +2296,22 @@
+     IpcHandler {
+         target: "theme"
+
++        function preset(name: string): string {
++            const allowed = ["purple", "yellow", "black-white", "white-black", "red", "blue", "green", "pink", "orange", "teal", "cream", "lavender-light"];
++            if (allowed.indexOf(name) < 0) return "INVALID_PRESET";
++            SettingsData.set("runDmsMatugenTemplates", true);
++            SettingsData.set("matugenTemplateGtk", true);
++            SettingsData.set("matugenTemplateHyprland", true);
++            SettingsData.set("matugenTemplateAlacritty", true);
++            SettingsData.set("matugenTemplateKcolorscheme", true);
++            SettingsData.set("customThemeFile", "@HOME@/.config/theme-manager/" + name + ".json");
++            root.currentThemeCategory = "custom";
++            root.setLightMode(["white-black", "cream", "lavender-light"].indexOf(name) >= 0, true, false);
++            root.switchTheme("custom", true, false);
++            return "PRESET_APPLIED";
++        }
++
++
+         function toggle(): string {
+             root.toggleLightMode();
+             return root.isLightMode ? "dark" : "light";
+diff --git a/Modules/DankBar/BarScrollArea.qml b/Modules/DankBar/BarScrollArea.qml
+--- a/Modules/DankBar/BarScrollArea.qml
++++ b/Modules/DankBar/BarScrollArea.qml
+@@ -17,7 +17,7 @@
+     property real mouseAccumulatorY: 0
+     property bool actionInProgress: false
+
+-    signal workspaceSwitchRequested(int direction)
++    signal workspaceSwitchRequested(int direction, int steps)
+
+     acceptedButtons: Qt.NoButton
+
+@@ -27,10 +27,10 @@
+         onTriggered: root.actionInProgress = false
+     }
+
+-    function handleScrollAction(behavior, direction) {
++    function handleScrollAction(behavior, direction, steps = 1) {
+         switch (behavior) {
+         case "workspace":
+-            workspaceSwitchRequested(direction);
++            workspaceSwitchRequested(direction, steps);
+             return true;
+         case "column":
+             if (!CompositorService.isNiri)
+@@ -45,13 +45,15 @@
+         }
+     }
+
+-    function fire(accumulated, behavior) {
++    function fire(accumulated, behavior, steps = 1, cooldown = true) {
+         const reverse = SettingsData.reverseScrolling ? -1 : 1;
+         const direction = accumulated * reverse < 0 ? 1 : -1;
+-        if (!handleScrollAction(behavior, direction))
++        if (!handleScrollAction(behavior, direction, steps))
+             return;
+-        actionInProgress = true;
+-        cooldownTimer.restart();
++        if (cooldown) {
++            actionInProgress = true;
++            cooldownTimer.restart();
++        }
+     }
+
+     function accumulateX(isTouchpad, delta, behavior) {
+@@ -66,8 +68,9 @@
+         mouseAccumulatorX += delta;
+         if (Math.abs(mouseAccumulatorX) < 120)
+             return;
+-        fire(mouseAccumulatorX, behavior);
+-        mouseAccumulatorX = 0;
++        const steps = Math.floor(Math.abs(mouseAccumulatorX) / 120);
++        fire(mouseAccumulatorX, behavior, steps, false);
++        mouseAccumulatorX %= 120;
+     }
+
+     function accumulateY(isTouchpad, delta, behavior) {
+@@ -82,27 +85,36 @@
+         mouseAccumulatorY += delta;
+         if (Math.abs(mouseAccumulatorY) < 120)
+             return;
+-        fire(mouseAccumulatorY, behavior);
+-        mouseAccumulatorY = 0;
++        const steps = Math.floor(Math.abs(mouseAccumulatorY) / 120);
++        fire(mouseAccumulatorY, behavior, steps, false);
++        mouseAccumulatorY %= 120;
+     }
+
+     function processWheel(wheel) {
+         wheel.accepted = false;
+-        if (!scrollEnabled || actionInProgress)
++        if (!scrollEnabled)
+             return;
+
+         const deltaY = wheel.angleDelta.y;
+         const deltaX = wheel.angleDelta.x;
+-        const isTouchpadY = wheel.pixelDelta && wheel.pixelDelta.y !== 0;
+-        const isTouchpadX = wheel.pixelDelta && wheel.pixelDelta.x !== 0;
++        // Qt Wayland can provide pixelDelta for a physical wheel as well.
++        // Full 120-unit detents must use the immediate mouse path.
++        const isTouchpadY = wheel.pixelDelta && wheel.pixelDelta.y !== 0 && (deltaY === 0 || deltaY % 120 !== 0);
++        const isTouchpadX = wheel.pixelDelta && wheel.pixelDelta.x !== 0 && (deltaX === 0 || deltaX % 120 !== 0);
+
+         if (CompositorService.isNiri && xBehavior !== "none" && Math.abs(deltaX) > Math.abs(deltaY)) {
++            if (isTouchpadX && actionInProgress)
++                return;
+             accumulateX(isTouchpadX, deltaX, xBehavior);
++            wheel.accepted = deltaX !== 0;
+             return;
+         }
+         if (yBehavior === "none")
+             return;
++        if (isTouchpadY && actionInProgress)
++            return;
+         accumulateY(isTouchpadY, deltaY, yBehavior);
++        wheel.accepted = deltaY !== 0;
+     }
+
+     onWheel: wheel => processWheel(wheel)
+diff --git a/Modules/DankBar/DankBarBody.qml b/Modules/DankBar/DankBarBody.qml
+--- a/Modules/DankBar/DankBarBody.qml
++++ b/Modules/DankBar/DankBarBody.qml
+@@ -1151,7 +1151,7 @@
+                         xBehavior: barConfig?.scrollXBehavior ?? "column"
+                         yBehavior: barConfig?.scrollYBehavior ?? "workspace"
+                         screenName: barWindow.screenName
+-                        onWorkspaceSwitchRequested: direction => topBarContent.switchWorkspace(direction)
++                        onWorkspaceSwitchRequested: (direction, steps) => topBarContent.switchWorkspace(direction, steps)
+                     }
+
+                     DankBarContent {
+diff --git a/Modules/DankBar/DankBarContent.qml b/Modules/DankBar/DankBarContent.qml
+--- a/Modules/DankBar/DankBarContent.qml
++++ b/Modules/DankBar/DankBarContent.qml
+@@ -22,6 +22,12 @@
+     property var widgetOwner: null
+     property var hoverSections: null
+     property bool _animateFrameInsets: false
++    property int wheelWorkspaceId: -1
++    Timer {
++        id: wheelWorkspaceReset
++        interval: 200
++        onTriggered: topBarContent.wheelWorkspaceId = -1
++    }
+
+     readonly property real innerPadding: barConfig?.innerPadding ?? 4
+     readonly property real outlineThickness: (barConfig?.widgetOutlineEnabled ?? false) ? (barConfig?.widgetOutlineThickness ?? 1) : 0
+@@ -222,16 +228,13 @@
+             }
+
+             const monitorWorkspaces = workspaces.filter(ws => {
+-                return ws.lastIpcObject && ws.lastIpcObject.monitor === screenName && ws.id > -1;
++                const monitorName = ws.monitor?.name ?? ws.lastIpcObject?.monitor;
++                return monitorName === screenName && ws.id > -1;
+             });
+
+             if (monitorWorkspaces.length === 0) {
+-                return [
+-                    {
+-                        "id": 1,
+-                        "name": "1"
+-                    }
+-                ];
++                const active = Hyprland.monitors?.values?.find(m => m.name === screenName)?.activeWorkspace;
++                return active ? [active] : [];
+             }
+
+             return monitorWorkspaces.sort((a, b) => a.id - b.id);
+@@ -307,7 +310,7 @@
+         return ws.num !== -1 ? ws.num : ws.name;
+     }
+
+-    function switchWorkspace(direction) {
++    function switchWorkspace(direction, steps = 1) {
+         const realWorkspaces = getRealWorkspaces();
+         if (realWorkspaces.length < 2) {
+             return;
+@@ -334,13 +337,15 @@
+                 NiriService.switchToWorkspace(nextWorkspace.id);
+             }
+         } else if (CompositorService.isHyprland) {
+-            const currentWs = getCurrentWorkspace();
++            const currentWs = wheelWorkspaceId >= 0 ? wheelWorkspaceId : getCurrentWorkspace();
+             const currentIndex = realWorkspaces.findIndex(ws => ws.id === currentWs);
+             const validIndex = currentIndex === -1 ? 0 : currentIndex;
+-            const nextIndex = direction > 0 ? Math.min(validIndex + 1, realWorkspaces.length - 1) : Math.max(validIndex - 1, 0);
++            const nextIndex = direction > 0 ? Math.min(validIndex + steps, realWorkspaces.length - 1) : Math.max(validIndex - steps, 0);
+
+             if (nextIndex !== validIndex) {
+-                HyprlandService.focusWorkspace(realWorkspaces[nextIndex].id);
++                wheelWorkspaceId = realWorkspaces[nextIndex].id;
++                wheelWorkspaceReset.restart();
++                HyprlandService.focusWorkspace(wheelWorkspaceId);
+             }
+         } else if (CompositorService.isMango) {
+             const currentTag = getCurrentWorkspace();
+diff --git a/Modules/DankBar/Widgets/WorkspaceSwitcher.qml b/Modules/DankBar/Widgets/WorkspaceSwitcher.qml
+--- a/Modules/DankBar/Widgets/WorkspaceSwitcher.qml
++++ b/Modules/DankBar/Widgets/WorkspaceSwitcher.qml
+@@ -22,6 +22,14 @@
+     property var hyprlandOverviewLoader: null
+     property var parentScreen: null
+     property real crossEdgeExtension: 0
++
++    // Track the requested workspace during wheel bursts before IPC catches up.
++    property int wheelWorkspaceId: -1
++    Timer {
++        id: wheelWorkspaceReset
++        interval: 200
++        onTriggered: root.wheelWorkspaceId = -1
++    }
+
+     readonly property bool isMango: CompositorService.isMango
+     readonly property bool useAqueous: CompositorService.isAqueous && AqueousService.available && Quickshell.env("DMS_FORCE_EXTWS") !== "1"
+@@ -720,7 +728,7 @@
+         return closestIdx;
+     }
+
+-    function switchWorkspace(direction) {
++    function switchWorkspace(direction, steps = 1) {
+         if (useAqueous) {
+             const workspaces = getRealWorkspaces();
+             const index = workspaces.findIndex(w => w.id === currentWorkspace);
+@@ -771,14 +779,16 @@
+                 return;
+             }
+
+-            const currentIndex = realWorkspaces.findIndex(ws => ws.id === root.currentWorkspace);
++            const currentIndex = realWorkspaces.findIndex(ws => ws.id === (root.wheelWorkspaceId >= 0 ? root.wheelWorkspaceId : root.currentWorkspace));
+             const validIndex = currentIndex === -1 ? 0 : currentIndex;
+-            const nextIndex = direction > 0 ? Math.min(validIndex + 1, realWorkspaces.length - 1) : Math.max(validIndex - 1, 0);
++            const nextIndex = direction > 0 ? Math.min(validIndex + steps, realWorkspaces.length - 1) : Math.max(validIndex - steps, 0);
+
+             if (nextIndex === validIndex) {
+                 return;
+             }
+
++            root.wheelWorkspaceId = realWorkspaces[nextIndex].id;
++            wheelWorkspaceReset.restart();
+             HyprlandService.focusWorkspace(hyprlandWorkspaceSelector(realWorkspaces[nextIndex]));
+         } else if (root.isMango) {
+             const realWorkspaces = getRealWorkspaces();
+@@ -985,6 +995,20 @@
+         onWheel: wheel => {
+             if (Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y)) {
+                 wheel.accepted = false;
++                return;
++            }
++
++            // Physical wheel input should respond immediately, including small
++            // deltas and multiple detents delivered in a single event.
++            if (CompositorService.isHyprland && !root.useExtWorkspace) {
++                const delta = wheel.angleDelta.y;
++                if (delta === 0)
++                    return;
++                const reverse = SettingsData.reverseScrolling ? -1 : 1;
++                const direction = delta * reverse < 0 ? 1 : -1;
++                const steps = Math.max(1, Math.floor(Math.abs(delta) / 120));
++                root.switchWorkspace(direction, steps);
++                wheel.accepted = true;
+                 return;
+             }
+
+diff --git a/Modules/DankDash/Overview/UserInfoCard.qml b/Modules/DankDash/Overview/UserInfoCard.qml
+--- a/Modules/DankDash/Overview/UserInfoCard.qml
++++ b/Modules/DankDash/Overview/UserInfoCard.qml
+@@ -69,11 +69,13 @@
+                 anchors.left: parent.left
+                 spacing: Theme.spacingS
+
+-                SystemLogo {
++                DankNFIcon {
++                    name: "arch"
++                    size: 16
+                     width: 16
+                     height: 16
+                     anchors.verticalCenter: parent.verticalCenter
+-                    colorOverride: Theme.primary
++                    color: Theme.primary
+                 }
+
+                 StyledText {
+diff --git a/Modules/DankDash/WallpaperTab.qml b/Modules/DankDash/WallpaperTab.qml
+--- a/Modules/DankDash/WallpaperTab.qml
++++ b/Modules/DankDash/WallpaperTab.qml
+@@ -420,18 +420,7 @@
+     }
+
+     function loadWallpaperDirectory() {
+-        const currentWallpaper = getCurrentWallpaper();
+-
+-        if (!currentWallpaper || currentWallpaper.startsWith("#")) {
+-            if (CacheData.wallpaperLastPath && CacheData.wallpaperLastPath !== "") {
+-                wallpaperDir = CacheData.wallpaperLastPath;
+-            } else {
+-                wallpaperDir = "";
+-            }
+-            return;
+-        }
+-
+-        wallpaperDir = currentWallpaper.substring(0, currentWallpaper.lastIndexOf('/'));
++        wallpaperDir = "@HOME@/Pictures/Wallpapers";
+     }
+
+     function updateSelectedFileName() {
+diff --git a/Modules/DankIsland/DankIsland.qml b/Modules/DankIsland/DankIsland.qml
+--- a/Modules/DankIsland/DankIsland.qml
++++ b/Modules/DankIsland/DankIsland.qml
+@@ -102,6 +102,7 @@
+         case "launcher":
+         case "controlcenter":
+         case "wallpaper":
++        case "themes":
+         case "weather":
+         case "notificationcenter":
+             return requested;
+diff --git a/Modules/DankIsland/DankIslandSurface.qml b/Modules/DankIsland/DankIslandSurface.qml
+--- a/Modules/DankIsland/DankIslandSurface.qml
++++ b/Modules/DankIsland/DankIslandSurface.qml
+@@ -261,6 +261,8 @@
+             launcherExpandedComponent: expandedLauncherComponent
+             controlCenterCompactComponent: compactControlCenterComponent
+             controlCenterExpandedComponent: expandedControlCenterComponent
++            themesCompactComponent: compactThemesComponent
++            themesExpandedComponent: expandedThemesComponent
+             wallpaperCompactComponent: compactWallpaperComponent
+             wallpaperExpandedComponent: expandedWallpaperComponent
+             weatherCompactComponent: compactWeatherComponent
+@@ -436,6 +438,20 @@
+     }
+
+     Component {
++        id: compactThemesComponent
++        DestinationCompact {
++            controller: root.controller
++            activityId: "themes"
++            iconName: "palette"
++            label: "Themes"
++        }
++    }
++    Component {
++        id: expandedThemesComponent
++        ThemesExpanded { controller: root.controller }
++    }
++
++    Component {
+         id: compactWeatherComponent
+
+         DestinationCompact {
+diff --git a/Modules/DankIsland/IslandContentHost.qml b/Modules/DankIsland/IslandContentHost.qml
+--- a/Modules/DankIsland/IslandContentHost.qml
++++ b/Modules/DankIsland/IslandContentHost.qml
+@@ -30,6 +30,8 @@
+     required property Component launcherExpandedComponent
+     required property Component controlCenterCompactComponent
+     required property Component controlCenterExpandedComponent
++    required property Component themesCompactComponent
++    required property Component themesExpandedComponent
+     required property Component wallpaperCompactComponent
+     required property Component wallpaperExpandedComponent
+     required property Component weatherCompactComponent
+@@ -85,6 +87,7 @@
+             "media": mediaExpandedLoader,
+             "launcher": launcherExpandedLoader,
+             "wallpaper": wallpaperExpandedLoader,
++            "themes": themesExpandedLoader,
+             "weather": weatherExpandedLoader,
+             "notificationcenter": notificationCenterExpandedLoader
+         })
+@@ -251,6 +254,21 @@
+     }
+
+     CompactFace {
++        active: root.surfaceActive("themes")
++        activity: "themes"
++        sourceComponent: root.themesCompactComponent
++        opacity: root.compactOpacity("themes")
++    }
++    ExpandedFace {
++        id: themesExpandedLoader
++        activity: "themes"
++        active: root.controller.visualsRequested("themes")
++        asynchronous: true
++        sourceComponent: root.themesExpandedComponent
++        opacity: root.expandedOpacity("themes")
++    }
++
++    CompactFace {
+         active: root.surfaceActive("weather")
+         activity: "weather"
+         sourceComponent: root.weatherCompactComponent
+diff --git a/Modules/DankIsland/IslandController.qml b/Modules/DankIsland/IslandController.qml
+--- a/Modules/DankIsland/IslandController.qml
++++ b/Modules/DankIsland/IslandController.qml
+@@ -101,9 +101,10 @@
+         mediaContentLength = next;
+     }
+
+-    readonly property var destinations: ["launcher", "controlcenter", "wallpaper", "weather", "notificationcenter"]
+-    readonly property var blankClickOwners: ["launcher", "controlcenter", "wallpaper", "notificationcenter"]
++    readonly property var destinations: ["launcher", "controlcenter", "wallpaper", "weather", "notificationcenter", "themes"]
++    readonly property var blankClickOwners: ["launcher", "controlcenter", "wallpaper", "notificationcenter", "themes"]
+     readonly property var destinationDefaults: ({
++            "themes": { "contentLength": 150, "contentHeight": 640 },
+             "launcher": {
+                 "contentLength": 160,
+                 "contentHeight": 0
+@@ -377,6 +378,8 @@
+             return launcherExpandedTarget;
+         case "controlcenter":
+             return controlCenterExpandedTarget;
++        case "themes":
++            return sheetTarget(690, Math.min(650, controlCenterMaxHeight));
+         case "notificationcenter":
+             return notificationCenterExpandedTarget;
+         case "media":
+diff --git a/Modules/Lock/LockScreenContent.qml b/Modules/Lock/LockScreenContent.qml
+--- a/Modules/Lock/LockScreenContent.qml
++++ b/Modules/Lock/LockScreenContent.qml
+@@ -38,15 +38,60 @@
+     property bool lockerReadySent: false
+     property bool lockerReadyArmed: false
+     property var sessionLock: null
+-    readonly property bool hasCustomWallpaper: SettingsData.lockScreenWallpaperPath !== ""
+-    readonly property string lockFontFamily: SettingsData.lockScreenFontFamily
++    // First Light uses the same role colors and geometry as the login screen.
++    readonly property real factor: Math.min(1.15, Math.max(0.57, Math.min(width / 1400, height / 1080)))
++    readonly property real boxWidth: Math.min(Math.max(352, 414 * factor), Math.max(1, width - 48))
++    readonly property real leftEdge: Math.round(Math.min(width * 0.108, Math.max(18, (width - boxWidth) / 2)))
++    readonly property real safeEdge: Math.max(18, Math.min(42, width * 0.024, height * 0.035))
++    readonly property bool keyboardOpen: keyboardController.isKeyboardActive
++    readonly property real keyboardHeight: keyboardOpen ? (keyboardController.keyboard?.height ?? 300) : 0
++    readonly property real centerLine: keyboardOpen ? Math.max(104, Math.min(height * 0.495, height - keyboardHeight - 76 * factor - 116)) : height * 0.495
++    readonly property bool compactClock: root.keyboardOpen && root.centerLine < 164
++    readonly property string lockFontFamily: "Noto Sans"
++    readonly property real clockWidth: Math.round(407 * factor + 24)
++    readonly property real clockHeight: Math.round(194 * factor + 24)
++    readonly property real numeralSize: Math.min((clockHeight - 24) * 0.8, (clockWidth - 24) * 0.382)
++    readonly property real inputSize: Math.max(16, Theme.fontSizeMedium)
++    readonly property color skyAccent: root.tone("firstLightClock", "#f4df8d")
++    readonly property color skyText: root.tone("firstLightDate", "#ebe1d4")
++    readonly property color focusTint: root.tone("firstLightFocus", Theme.primary)
++    readonly property color fieldFill: root.tone("surfaceContainer", Theme.surfaceContainer)
++    readonly property color fieldText: root.tone("surfaceText", Theme.surfaceText)
++    readonly property color fieldHint: root.tone("surfaceVariantText", Theme.surfaceVariantText)
++    readonly property color panelHigh: root.tone("surfaceContainerHigh", Theme.surfaceContainerHigh)
++    readonly property color secondaryTint: root.tone("secondary", Theme.secondary)
++    readonly property color powerFill: Theme.blend(root.panelHigh, root.secondaryTint, 0.35)
++    function tone(role, fallback) {
++        const color = colors.values?.[role];
++        return typeof color === "string" && /^#[a-fA-F0-9]{6}$/.test(color) ? color : fallback;
++    }
++
++    FileView {
++        id: colors
++        property var values: ({})
++        path: Quickshell.env("HOME") + "/.local/share/first-light-login/palette.json"
++        watchChanges: true
++        blockLoading: true
++        onFileChanged: reload()
++        onLoaded: {
++            try {
++                const palette = JSON.parse(text());
++                if (typeof palette?.light === "boolean")
++                    values = palette;
++            } catch (_) {
++                // Leave the last valid palette in place during a theme change.
++            }
++        }
++    }
+
+     component ClockDigitText: StyledText {
+-        font.pixelSize: 120
+-        font.weight: Font.Light
+-        color: "white"
++        font.pixelSize: root.numeralSize
++        font.weight: 550
++        color: root.skyAccent
+         horizontalAlignment: Text.AlignHCenter
+-        font.family: root.lockFontFamily !== "" ? root.lockFontFamily : resolvedFontFamily
++        font.family: root.lockFontFamily
++        elide: Text.ElideNone
++        wrapMode: Text.NoWrap
+     }
+
+     signal unlockRequested
+@@ -232,284 +277,73 @@
+
+     Rectangle {
+         anchors.fill: parent
+-        color: SettingsData.effectiveWallpaperBackgroundColor
+-    }
+-
+-    Loader {
++        color: "#282c31"
++    }
++
++    Image {
+         anchors.fill: parent
+-        active: {
+-            if (root.hasCustomWallpaper)
+-                return false;
+-            var currentWallpaper = SessionData.getMonitorWallpaper(screenName);
+-            return !currentWallpaper || (currentWallpaper && currentWallpaper.startsWith("#"));
+-        }
+-        asynchronous: true
+-
+-        sourceComponent: DankBackdrop {
+-            screenName: root.screenName
+-        }
+-    }
+-
+-    Loader {
+-        id: wallpaperBackground
+-        anchors.fill: parent
+-
+-        readonly property string wallpaperSource: {
+-            if (root.hasCustomWallpaper)
+-                return root.encodeFileUrl(SettingsData.lockScreenWallpaperPath);
+-            var w = SessionData.getMonitorWallpaper(screenName);
+-            return (w && !w.startsWith("#")) ? encodeFileUrl(w) : "";
+-        }
+-        readonly property string fillModeName: {
+-            if (SettingsData.lockScreenWallpaperFillMode !== "")
+-                return SettingsData.lockScreenWallpaperFillMode;
+-            return root.hasCustomWallpaper ? "Fill" : SessionData.getMonitorWallpaperFillMode(root.screenName);
+-        }
+-
+-        readonly property real screenScale: CompositorService.getScreenScale(Quickshell.screens.find(s => s.name === root.screenName) ?? null)
+-        readonly property size decodeSize: Qt.size(Math.round(width * screenScale), Math.round(height * screenScale))
+-
+-        active: wallpaperSource !== "" && width > 0 && height > 0
++        source: root.encodeFileUrl(SettingsData.lockScreenWallpaperPath)
++        fillMode: Image.PreserveAspectCrop
++        smooth: true
+         asynchronous: false
+-
+-        sourceComponent: fillModeName === "Scrolling" ? scrollWallpaperComp : plainWallpaperComp
+-
+-        layer.enabled: true
+-        layer.effect: MultiEffect {
+-            autoPaddingEnabled: false
+-            blurEnabled: true
+-            blur: 0.8
+-            blurMax: 32
+-            blurMultiplier: 1
+-        }
+-
+-        Behavior on opacity {
+-            NumberAnimation {
+-                duration: Theme.mediumDuration
+-                easing.type: Theme.standardEasing
+-            }
+-        }
+-    }
+-
+-    Component {
+-        id: plainWallpaperComp
+-        Image {
+-            source: wallpaperBackground.wallpaperSource
+-            sourceSize: wallpaperBackground.decodeSize
+-            fillMode: Theme.getFillMode(wallpaperBackground.fillModeName)
+-            smooth: true
+-            cache: true
+-            asynchronous: false
+-        }
+-    }
+-
+-    Component {
+-        id: scrollWallpaperComp
+-        Item {
+-            Image {
+-                id: scrollSource
+-                anchors.fill: parent
+-                visible: false
+-                source: wallpaperBackground.wallpaperSource
+-                sourceSize: wallpaperBackground.decodeSize
+-                asynchronous: false
+-                cache: true
+-            }
+-
+-            ShaderEffectSource {
+-                id: scrollSrc
+-                sourceItem: scrollSource
+-                hideSource: true
+-                live: false
+-            }
+-
+-            ShaderEffect {
+-                anchors.fill: parent
+-
+-                readonly property var scrollPos: SessionData.getMonitorScrollPosition(screenName)
+-
+-                property variant source1: scrollSrc
+-                property variant source2: scrollSrc
+-                property real progress: 0.0
+-                property real fillMode: Theme.getShaderFillMode(wallpaperBackground.fillModeName)
+-                property real scrollX: scrollPos.scrollX
+-                property real scrollY: scrollPos.scrollY
+-                property real imageWidth1: scrollSource.implicitWidth > 0 ? scrollSource.implicitWidth : 1
+-                property real imageHeight1: scrollSource.implicitHeight > 0 ? scrollSource.implicitHeight : 1
+-                property real imageWidth2: imageWidth1
+-                property real imageHeight2: imageHeight1
+-                property real screenWidth: width > 0 ? width : 1
+-                property real screenHeight: height > 0 ? height : 1
+-                property vector4d fillColor: Qt.vector4d(0, 0, 0, 1)
+-
+-                fragmentShader: Qt.resolvedUrl("../../Shaders/qsb/wp_fade.frag.qsb")
+-            }
+-        }
++        cache: true
+     }
+
+     Rectangle {
+         anchors.fill: parent
+         color: "black"
+-        opacity: 0.4
++        opacity: 0.07
+     }
+
+     SystemClock {
+         id: systemClock
+-
+-        precision: SystemClock.Seconds
+-    }
+-
+-    Rectangle {
++        precision: SystemClock.Minutes
++    }
++
++    Item {
+         anchors.fill: parent
+-        color: "transparent"
+
+         Item {
+             id: clockContainer
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            anchors.bottom: parent.verticalCenter
+-            anchors.bottomMargin: 60
+-            width: parent.width
+-            height: verticalClock.visible ? verticalClock.implicitHeight : clockText.implicitHeight
+-            visible: SettingsData.lockScreenShowTime
++            x: root.leftEdge - 19 * root.factor - 6
++            y: root.centerLine - 202 * root.factor - 4
++            width: root.clockWidth
++            height: root.clockHeight
++            visible: SettingsData.lockScreenShowTime && !root.compactClock
+
+             Row {
+-                id: clockText
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: parent.top
++                anchors.centerIn: parent
+                 spacing: 0
+-                visible: SettingsData.lockScreenClockStyle !== "vertical"
+-
+-                property string fullTimeStr: {
+-                    const format = SettingsData.getEffectiveTimeFormat();
+-                    return systemClock.date.toLocaleTimeString(Qt.locale(), format);
+-                }
+-                property var timeParts: fullTimeStr.split(':')
+-                property string hours: timeParts[0] || ""
+-                property string minutes: timeParts[1] || ""
+-                property string secondsWithAmPm: timeParts.length > 2 ? timeParts[2] : ""
+-                property string seconds: secondsWithAmPm.replace(/\s*(AM|PM|am|pm)$/i, '')
+-                property string ampm: {
+-                    const match = fullTimeStr.match(/\s*(AM|PM|am|pm)$/i);
+-                    return match ? match[0].trim() : "";
+-                }
+-                property bool hasSeconds: timeParts.length > 2
+-
+-                ClockDigitText {
+-                    width: clockText.hours.length > 1 ? 75 : 0
+-                    text: clockText.hours.length > 1 ? clockText.hours[0] : ""
+-                }
+-
+-                ClockDigitText {
+-                    width: 75
+-                    text: clockText.hours.length > 1 ? clockText.hours[1] : clockText.hours.length > 0 ? clockText.hours[0] : ""
+-                }
+-
+-                ClockDigitText {
+-                    text: ":"
+-                }
+-
+-                ClockDigitText {
+-                    width: 75
+-                    text: clockText.minutes.length > 0 ? clockText.minutes[0] : ""
+-                }
+-
+-                ClockDigitText {
+-                    width: 75
+-                    text: clockText.minutes.length > 1 ? clockText.minutes[1] : ""
+-                }
+-
+-                ClockDigitText {
+-                    text: clockText.hasSeconds ? ":" : ""
+-                    visible: clockText.hasSeconds
+-                }
+-
+-                ClockDigitText {
+-                    width: 75
+-                    text: clockText.hasSeconds && clockText.seconds.length > 0 ? clockText.seconds[0] : ""
+-                    visible: clockText.hasSeconds
+-                }
+-
+-                ClockDigitText {
+-                    width: 75
+-                    text: clockText.hasSeconds && clockText.seconds.length > 1 ? clockText.seconds[1] : ""
+-                    visible: clockText.hasSeconds
+-                }
+-
+-                ClockDigitText {
+-                    width: 20
+-                    text: " "
+-                    visible: clockText.ampm !== ""
+-                }
+-
+-                ClockDigitText {
+-                    text: clockText.ampm
+-                    visible: clockText.ampm !== ""
+-                }
+-            }
+-
+-            Column {
+-                id: verticalClock
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: parent.top
+-                spacing: -8
+-                visible: SettingsData.lockScreenClockStyle === "vertical"
+-
+-                Row {
+-                    anchors.horizontalCenter: parent.horizontalCenter
+-                    spacing: 0
+-
++                Repeater {
++                    model: Qt.formatTime(systemClock.date, "HH").split("")
+                     ClockDigitText {
+-                        width: clockText.hours.length > 1 ? 75 : 0
+-                        text: clockText.hours.length > 1 ? clockText.hours[0] : ""
+-                    }
++                        required property string modelData
++                        width: root.numeralSize * 0.55
++                        text: modelData
++                    }
++                }
++                ClockDigitText { text: ":" }
++                Repeater {
++                    model: Qt.formatTime(systemClock.date, "mm").split("")
+                     ClockDigitText {
+-                        width: 75
+-                        text: clockText.hours.length > 1 ? clockText.hours[1] : clockText.hours.length > 0 ? clockText.hours[0] : ""
+-                    }
+-                }
+-
+-                Row {
+-                    anchors.horizontalCenter: parent.horizontalCenter
+-                    spacing: 0
+-
+-                    ClockDigitText {
+-                        width: 75
+-                        text: clockText.minutes.length > 0 ? clockText.minutes[0] : ""
+-                    }
+-                    ClockDigitText {
+-                        width: 75
+-                        text: clockText.minutes.length > 1 ? clockText.minutes[1] : ""
+-                    }
+-                }
+-
+-                StyledText {
+-                    anchors.horizontalCenter: parent.horizontalCenter
+-                    text: clockText.hasSeconds ? clockText.seconds + (clockText.ampm !== "" ? " " + clockText.ampm : "") : clockText.ampm
+-                    font.pixelSize: 42
+-                    font.weight: Font.Light
+-                    font.family: root.lockFontFamily !== "" ? root.lockFontFamily : resolvedFontFamily
+-                    color: "white"
+-                    visible: clockText.hasSeconds || clockText.ampm !== ""
++                        required property string modelData
++                        width: root.numeralSize * 0.55
++                        text: modelData
++                    }
+                 }
+             }
+         }
+
+         StyledText {
+             id: dateText
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            anchors.top: clockContainer.bottom
+-            anchors.topMargin: 4
++            x: root.leftEdge + 3
++            y: root.centerLine - height / 2
+             visible: SettingsData.lockScreenShowDate
+-            text: {
+-                if (SettingsData.lockDateFormat && SettingsData.lockDateFormat.length > 0) {
+-                    return systemClock.date.toLocaleDateString(I18n.locale(), SettingsData.lockDateFormat);
+-                }
+-                return systemClock.date.toLocaleDateString(I18n.locale(), Locale.LongFormat);
+-            }
+-            font.pixelSize: Theme.fontSizeXLarge
+-            font.family: root.lockFontFamily !== "" ? root.lockFontFamily : resolvedFontFamily
+-            color: "white"
+-            opacity: 0.9
++            text: systemClock.date.toLocaleDateString(Qt.locale("en_US"), "dddd, MMMM d")
++            font.pixelSize: Math.round(Math.min(27, Math.max(19, root.height / 40)))
++            font.family: root.lockFontFamily
++            font.weight: Font.Medium
++            color: root.skyText
+         }
+
+         Item {
+@@ -544,11 +378,10 @@
+                 return Object.values(groups).sort((a, b) => b.count - a.count);
+             }
+
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            anchors.top: dateText.visible ? dateText.bottom : clockContainer.bottom
+-            anchors.topMargin: Theme.spacingM
+-            width: Math.min(380, parent.width - Theme.spacingXL * 2)
+-            height: notificationMode === 0 || !hasNotifications ? 0 : contentLoader.height
++            x: root.leftEdge
++            y: passwordLayout.y + passwordLayout.height + 42
++            width: root.boxWidth
++            height: notificationMode === 0 || !hasNotifications ? 0 : Math.max(0, Math.min(contentLoader.height, root.height - y - root.keyboardHeight - root.safeEdge))
+             visible: notificationMode > 0 && hasNotifications
+             clip: true
+
+@@ -809,11 +642,10 @@
+
+         ColumnLayout {
+             id: passwordLayout
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            anchors.top: lockNotificationPanel.visible ? lockNotificationPanel.bottom : (dateText.visible ? dateText.bottom : clockContainer.bottom)
+-            anchors.topMargin: Theme.spacingL
+-            spacing: Theme.spacingM
+-            width: 380
++            x: root.leftEdge
++            y: root.centerLine + 76 * root.factor
++            spacing: Theme.spacingS
++            width: root.boxWidth
+
+             RowLayout {
+                 spacing: Theme.spacingL
+@@ -830,7 +662,7 @@
+                         return PortalService.profileImage;
+                     }
+                     fallbackIcon: "person"
+-                    visible: SettingsData.lockScreenShowProfileImage
++                    visible: false
+                 }
+
+                 Rectangle {
+@@ -839,17 +671,17 @@
+                     property bool showPassword: false
+
+                     Layout.fillWidth: true
+-                    Layout.preferredHeight: 60
+-                    radius: Theme.cornerRadius
+-                    color: Theme.withAlpha(Theme.surfaceContainer, 0.9)
+-                    border.color: passwordField.activeFocus ? Theme.primary : Qt.rgba(1, 1, 1, 0.3)
++                    Layout.preferredHeight: 56
++                    radius: height / 2
++                    color: root.fieldFill
++                    border.color: passwordField.activeFocus ? root.focusTint : root.tone("outline", Theme.outline)
+                     border.width: passwordField.activeFocus ? 2 : 1
+                     visible: SettingsData.lockScreenShowPasswordField || root.passwordBuffer.length > 0
+
+                     Item {
+                         id: lockIconContainer
+                         anchors.left: parent.left
+-                        anchors.leftMargin: Theme.spacingM
++                        anchors.leftMargin: 20
+                         anchors.verticalCenter: parent.verticalCenter
+                         width: 20
+                         height: 20
+@@ -875,7 +707,7 @@
+                                     return Theme.error;
+                                 if (pam.u2fState !== "")
+                                     return Theme.tertiary;
+-                                return passwordField.activeFocus ? Theme.primary : Theme.surfaceVariantText;
++                                return passwordField.activeFocus ? root.focusTint : root.fieldHint;
+                             }
+                             opacity: pam.passwd.active ? 0 : 1
+
+@@ -1211,10 +1043,14 @@
+                             if (pam.passwd.active) {
+                                 return "Authenticating...";
+                             }
+-                            return "Password...";
+-                        }
+-                        color: root.unlocking ? Theme.primary : (pam.passwd.active ? Theme.primary : Theme.outline)
+-                        font.pixelSize: Theme.fontSizeMedium
++                            return "Password";
++                        }
++                        color: root.unlocking || pam.passwd.active ? root.focusTint : root.fieldHint
++                        font.pixelSize: root.inputSize
++                        font.family: root.lockFontFamily
++                        font.weight: 450
++                        wrapMode: Text.NoWrap
++                        elide: Text.ElideRight
+                         opacity: (demoMode || root.passwordBuffer.length === 0) ? 1 : 0
+
+                         Behavior on opacity {
+@@ -1288,10 +1124,10 @@
+                                 }
+                                 return "•".repeat(root.passwordBuffer.length);
+                             }
+-                            color: Theme.surfaceText
+-                            font.family: Theme.fontFamily
+-                            font.weight: Theme.fontWeight
+-                            font.pixelSize: passwordBox.showPassword ? Theme.fontSizeMedium : Theme.fontSizeLarge
++                            color: root.fieldText
++                            font.family: root.lockFontFamily
++                            font.weight: 450
++                            font.pixelSize: passwordBox.showPassword ? root.inputSize : root.inputSize + 2
+                             opacity: (demoMode || root.passwordBuffer.length > 0) ? 1 : 0
+
+                             onTextChanged: cursorPosition = passwordField.cursorPosition
+@@ -1337,7 +1173,9 @@
+                         anchors.rightMargin: 0
+                         anchors.verticalCenter: parent.verticalCenter
+                         iconName: parent.showPassword ? "visibility_off" : "visibility"
+-                        buttonSize: 32
++                        buttonSize: 44
++                        radius: buttonSize / 2
++                        iconColor: root.fieldHint
+                         visible: !demoMode && root.passwordBuffer.length > 0 && !pam.passwd.active && !root.unlocking
+                         enabled: visible
+                         onClicked: parent.showPassword = !parent.showPassword
+@@ -1349,7 +1187,9 @@
+                         anchors.rightMargin: 0
+                         anchors.verticalCenter: parent.verticalCenter
+                         iconName: "passkey"
+-                        buttonSize: 32
++                        buttonSize: 44
++                        radius: buttonSize / 2
++                        iconColor: root.fieldHint
+                         visible: root.canStartSecurityKeyUnlock()
+                         enabled: visible
+                         tooltipText: SettingsData.lockScreenSecurityKeyShortcutEnabled ? I18n.tr("Security key (%1)", "lock screen security key button tooltip with shortcut").arg(SettingsData.lockScreenSecurityKeyShortcut) : I18n.tr("Security key", "lock screen security key button tooltip")
+@@ -1362,7 +1202,9 @@
+                         anchors.rightMargin: securityKeyButton.visible || enterButton.visible ? 0 : Theme.spacingS
+                         anchors.verticalCenter: parent.verticalCenter
+                         iconName: "keyboard"
+-                        buttonSize: 32
++                        buttonSize: 44
++                        radius: buttonSize / 2
++                        iconColor: root.fieldHint
+                         visible: !demoMode && !pam.passwd.active && !root.unlocking && !pam.u2fPending
+                         enabled: visible
+                         onClicked: {
+@@ -1461,10 +1303,12 @@
+                         id: enterButton
+
+                         anchors.right: parent.right
+-                        anchors.rightMargin: 2
++                        anchors.rightMargin: 8
+                         anchors.verticalCenter: parent.verticalCenter
+                         iconName: "keyboard_return"
+-                        buttonSize: 36
++                        iconColor: root.focusTint
++                        buttonSize: 44
++                        radius: buttonSize / 2
+                         visible: (demoMode || (!pam.passwd.active && !root.unlocking && !pam.u2fPending))
+                         enabled: !demoMode
+                         onClicked: {
+@@ -1496,7 +1340,7 @@
+                 Layout.fillWidth: true
+                 Layout.preferredHeight: text.length > 0 ? Math.min(implicitHeight, Math.ceil(Theme.fontSizeSmall * 4.5)) : 0
+                 text: root.currentAuthFeedbackText()
+-                color: root.authFeedbackIsHint() ? Theme.outline : Theme.error
++                color: root.authFeedbackIsHint() ? root.skyText : "#ffb4ab"
+                 font.pixelSize: Theme.fontSizeSmall
+                 horizontalAlignment: Text.AlignHCenter
+                 wrapMode: Text.WordWrap
+@@ -1518,19 +1362,19 @@
+             anchors.topMargin: Theme.spacingS
+             anchors.horizontalCenter: passwordLayout.horizontalCenter
+             spacing: Theme.spacingXS
+-            opacity: DMSService.capsLockState ? 1 : 0
++            opacity: DMSService.capsLockState && !authFeedbackText.text.length ? 1 : 0
+
+             DankIcon {
+                 name: "shift_lock"
+-                size: 14
+-                color: Theme.error
++                size: 16
++                color: root.skyText
+                 anchors.verticalCenter: parent.verticalCenter
+             }
+
+             StyledText {
+                 text: I18n.tr("Caps Lock is on")
+-                font.pixelSize: Theme.fontSizeSmall
+-                color: Theme.error
++                font.pixelSize: Math.max(14, Theme.fontSizeSmall)
++                color: root.skyText
+                 anchors.verticalCenter: parent.verticalCenter
+             }
+
+@@ -1558,7 +1402,7 @@
+             anchors.right: parent.right
+             anchors.margins: Theme.spacingXL
+             spacing: Theme.spacingL
+-            visible: SettingsData.lockScreenShowSystemIcons
++            visible: SettingsData.lockScreenShowSystemIcons && (root.hyprlandLayoutCount > 1 || (CompositorService.isNiri && NiriService.keyboardLayoutNames.length > 1) || BatteryService.batteryAvailable)
+
+             Item {
+                 width: keyboardLayoutRow.width
+@@ -2035,12 +1879,15 @@
+
+         DankActionButton {
+             anchors.bottom: parent.bottom
+-            anchors.left: parent.left
+-            anchors.margins: Theme.spacingXL
+-            visible: SettingsData.lockScreenShowPowerActions
++            anchors.right: parent.right
++            anchors.margins: root.safeEdge
++            visible: SettingsData.lockScreenShowPowerActions && !root.keyboardOpen
+             iconName: "power_settings_new"
+-            iconColor: Theme.error
+-            buttonSize: 40
++            iconColor: root.fieldText
++            backgroundColor: root.powerFill
++            buttonSize: 56
++            iconSize: 22
++            radius: buttonSize / 2
+             onClicked: {
+                 if (demoMode) {
+                     log.debug("Demo: Power Menu");
+diff --git a/Modules/Settings/ThemeBrowser.qml b/Modules/Settings/ThemeBrowser.qml
+--- a/Modules/Settings/ThemeBrowser.qml
++++ b/Modules/Settings/ThemeBrowser.qml
+@@ -149,7 +149,7 @@
+             var theme = installedThemes[i];
+             if (theme.id === themeId) {
+                 var sourceDir = theme.sourceDir || theme.id;
+-                var themePath = Quickshell.env("HOME") + "/.config/DankMaterialShell/themes/" + sourceDir + "/theme.json";
++                var themePath = Quickshell.env("HOME") + "/.config/dms/themes/" + sourceDir + "/theme.json";
+                 SettingsData.set("customThemeFile", themePath);
+                 Theme.switchThemeCategory("registry", "custom");
+                 Theme.switchTheme("custom", true, true);
+diff --git a/Modules/Settings/ThemeColorsTab.qml b/Modules/Settings/ThemeColorsTab.qml
+--- a/Modules/Settings/ThemeColorsTab.qml
++++ b/Modules/Settings/ThemeColorsTab.qml
+@@ -907,7 +907,7 @@
+                                     property var variants: modelData.variants || null
+                                     property string selectedVariant: hasVariants ? SettingsData.getRegistryThemeVariant(modelData.id, variants?.default || "") : ""
+                                     property string previewPath: {
+-                                        const baseDir = Quickshell.env("HOME") + "/.config/DankMaterialShell/themes/" + (modelData.sourceDir || modelData.id);
++                                        const baseDir = Quickshell.env("HOME") + "/.config/dms/themes/" + (modelData.sourceDir || modelData.id);
+                                         const mode = Theme.isLightMode ? "light" : "dark";
+                                         if (hasVariants && selectedVariant)
+                                             return baseDir + "/preview-" + selectedVariant + "-" + mode + ".svg";
+@@ -1013,7 +1013,7 @@
+                                         hoverEnabled: true
+                                         cursorShape: Qt.PointingHandCursor
+                                         onClicked: {
+-                                            const themesDir = Quickshell.env("HOME") + "/.config/DankMaterialShell/themes";
++                                            const themesDir = Quickshell.env("HOME") + "/.config/dms/themes";
+                                             const themePath = themesDir + "/" + (modelData.sourceDir || modelData.id) + "/theme.json";
+                                             SettingsData.set("customThemeFile", themePath);
+                                             Theme.switchTheme("custom", true, true);
+diff --git a/Services/AqueousConfigService.qml b/Services/AqueousConfigService.qml
+--- a/Services/AqueousConfigService.qml
++++ b/Services/AqueousConfigService.qml
+@@ -63,7 +63,7 @@
+         const request = Object.assign({}, draft, {
+             protocol: 1
+         });
+-        request.backup_dir = request.backup_dir || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/DankMaterialShell/aqueous-backups";
++        request.backup_dir = request.backup_dir || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/dms/aqueous-backups";
+         const input = JSON.stringify(request);
+         const required = ["validate", "stdin_requests", "generation_check", "atomic_file_replace", "shell_dms"];
+         for (const [key, capability] of Object.entries({
+diff --git a/Services/ChangelogService.qml b/Services/ChangelogService.qml
+--- a/Services/ChangelogService.qml
++++ b/Services/ChangelogService.qml
+@@ -15,7 +15,7 @@
+     readonly property string currentVersion: "1.6"
+     readonly property bool changelogEnabled: true
+
+-    readonly property string configDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/DankMaterialShell"
++    readonly property string configDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/dms"
+     readonly property string changelogMarkerPath: configDir + "/.changelog-" + currentVersion
+
+     property bool checkComplete: false
+diff --git a/Services/FirstLaunchService.qml b/Services/FirstLaunchService.qml
+--- a/Services/FirstLaunchService.qml
++++ b/Services/FirstLaunchService.qml
+@@ -12,7 +12,7 @@
+     id: root
+     readonly property var log: Log.scoped("FirstLaunchService")
+
+-    readonly property string configDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/DankMaterialShell"
++    readonly property string configDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/dms"
+     readonly property string settingsPath: configDir + "/settings.json"
+     readonly property string firstLaunchMarkerPath: configDir + "/.firstlaunch"
+
+diff --git a/Services/NotepadStorageService.qml b/Services/NotepadStorageService.qml
+--- a/Services/NotepadStorageService.qml
++++ b/Services/NotepadStorageService.qml
+@@ -14,6 +14,6 @@
+
+     property int refCount: 0
+
+-    readonly property string baseDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/DankMaterialShell")
++    readonly property string baseDir: Paths.strip(StandardPaths.writableLocation(StandardPaths.GenericStateLocation) + "/dms")
+     readonly property string filesDir: baseDir + "/notepad-files"
+     readonly property string metadataPath: baseDir + "/notepad-session.json"

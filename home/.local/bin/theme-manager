@@ -146,6 +146,13 @@ def apply(name,wallpaper_applied=False):
     result=subprocess.run(['plasma-apply-colorscheme','DankMatugen'],capture_output=True,text=True,timeout=15)
     if result.returncode: raise RuntimeError('Application colors could not be applied: '+result.stderr.strip())
     (ROOT/'selected').write_text(name+'\n')
+    # Refresh the lock screen after the desktop theme is selected.
+    login_palette = HOME/'.local/share/first-light-login/palette.py'
+    if login_palette.is_file():
+        try:
+            subprocess.run(['/usr/bin/python3', '-I', str(login_palette)], check=True, timeout=3)
+        except (OSError, subprocess.SubprocessError) as exc:
+            print('Lock screen colors could not be updated: '+str(exc), file=sys.stderr)
     if not wallpaper_applied:wallpaper_worker.join()
     if 'error' in wallpaper_result:
         error=wallpaper_result['error']

@@ -10,7 +10,8 @@ hl.config({
     },
     animations = { enabled = true },
     dwindle = { preserve_split = true },
-    misc = { disable_hyprland_logo = true, disable_splash_rendering = true, vrr = 0 },
+    misc = { disable_hyprland_logo = true, disable_splash_rendering = true, vrr = 1,
+        initial_workspace_tracking = 1, initial_workspace_token_timeout = 120 },
 })
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -49,3 +50,4 @@ require("dms.cursor")
 require("dms.windowrules")
 require("windowrules")
 require("keybinds")
+require("optional-apps")

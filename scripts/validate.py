@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = re.compile(
@@ -14,6 +15,22 @@ PRIVATE = re.compile(
     r'|[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b'
     r'|\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b'
 )
+
+TEMPLATE_LINK = re.compile(r'(?<=\]\()(?:\.\./)+home/\.(?:config|local)/[\w./-]+(?=\))')
+
+
+def has_private_data(path, source):
+    """Recognize relative Markdown links to real templates, never local account paths."""
+    def template(match):
+        target = (path.parent / match[0]).resolve()
+        if target.is_file() and target.is_relative_to(ROOT / 'home'):
+            # Only exempt the directory marker. Scan the remainder of the link as usual.
+            return match[0].replace('/home/', '/templates/', 1)
+        return match[0]
+
+    if path.suffix == '.md':
+        source = TEMPLATE_LINK.sub(template, source)
+    return bool(PRIVATE.search(source))
 
 
 def sources():
@@ -44,9 +61,14 @@ def validate(path):
         source = path.read_text()
     except UnicodeError:
         return 'Unexpected binary'
-    if PRIVATE.search(source):
+    if has_private_data(path, source):
         return 'Potential private data'
-    if path.suffix == '.json':
+    if path.suffix == '.toml':
+        try:
+            tomllib.loads(source)
+        except tomllib.TOMLDecodeError:
+            return 'Invalid TOML'
+    if path.suffix == '.json' or rel.as_posix() == 'home/.config/fastfetch/config.jsonc':
         try:
             json.loads(source)
         except ValueError:
@@ -70,4 +92,4 @@ if __name__ == '__main__':
             errors.append(f'{error}: {path.relative_to(ROOT)}')
     if errors:
         raise SystemExit('\n'.join(errors))
-    print('Source syntax, JSON, shell syntax and private-data pattern checks passed.')
+    print('Source syntax, JSON, TOML, shell syntax and private-data pattern checks passed.')

@@ -24,10 +24,13 @@ for _, direction in ipairs({"left", "right", "up", "down"}) do
     hl.bind("SUPER + " .. direction, hl.dsp.focus({direction = direction}))
     hl.bind("SUPER + SHIFT + " .. direction, hl.dsp.window.move({direction = direction}))
 end
+local workspaces = require("monitor-workspaces")
 for i = 1, 10 do
-    local key = i % 10
-    hl.bind("SUPER + " .. key, hl.dsp.focus({workspace = i}))
-    hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({workspace = i}))
+    local key, index = i % 10, i
+    hl.bind("SUPER + " .. key, function() workspaces.activate(index, false) end,
+        {allow_input_capture = true, dont_inhibit = true})
+    hl.bind("SUPER + SHIFT + " .. key, function() workspaces.activate(index, true) end,
+        {allow_input_capture = true, dont_inhibit = true})
 end
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), {mouse = true})
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), {mouse = true})
@@ -53,9 +56,9 @@ cmd("SUPER + ALT + T", "@HOME@/.config/hypr/launch-app.sh @HOME@/.local/bin/them
 cmd("SUPER + ALT + W", "dms ipc call dash toggle wallpaper")
 
 
--- Toggle display power after releasing the shortcut keys.
+-- Keep the desktop rendering while physical panels sleep.
 hl.bind("SUPER + CTRL + SHIFT + S", function()
     hl.timer(function()
-        hl.dispatch(hl.dsp.dpms({ action = "toggle" }))
+        hl.exec_cmd("@HOME@/.local/bin/screen-active toggle")
     end, { timeout = 10, type = "oneshot" })
-end, { allow_input_capture = true })
+end, { allow_input_capture = true, dont_inhibit = true, locked = true, submap_universal = true })

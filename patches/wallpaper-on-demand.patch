@@ -1,0 +1,103 @@
+diff --git a/LinuxWallpaperEnginePlugin.qml b/LinuxWallpaperEnginePlugin.qml
+--- a/LinuxWallpaperEnginePlugin.qml
++++ b/LinuxWallpaperEnginePlugin.qml
+@@ -86,33 +86,24 @@
+             } catch (e) { console.warn("Theme cache settings:", e) }
+         }
+     }
+-    Timer {
+-        interval: 500
+-        running: true
+-        repeat: true
+-        onTriggered: {
+-            if (!root.ready || root.cacheResourceBusy || Date.now()/1000 - (root.gpuCacheInfo.time || 0) > 10 || !root.linkedThemeScenes) {
+-                if (root.cacheEnabled || root.warming) root.releaseCache()
+-                return
+-            }
+-            if (root.warming || root.cacheSwitches > 0 || Object.keys(root.pendingLaunches).length ||
+-                Object.keys(root.handovers).length || !Object.values(root.processes).some(p => p?.processId > 0)) return
+-            root.warmScenes(root.linkedThemeScenes)
+-        }
+-    }
+-    property int promotedActivePid: 0
++    property var promotedActivePids: ({})
+     Timer {
+         interval: 250
+         running: root.ready
+         repeat: true
+         onTriggered: {
+             if (Object.keys(root.handovers).length) return
+-            for (const p of Object.values(root.processes)) {
+-                if (p?.processId > 0 && p.processId !== root.promotedActivePid) {
+-                    root.promotedActivePid = p.processId
++            // Track each output separately so multiple screens cannot retrigger each other.
++            const activePids = ({})
++            for (const key of Object.keys(root.processes)) {
++                const p = root.processes[key]
++                if (!(p?.processId > 0)) continue
++                activePids[key] = p.processId
++                if (p.processId !== root.promotedActivePids[key]) {
+                     Quickshell.execDetached(["@HOME@/.local/bin/wallpaper-cache-control", "promote", String(p.processId)])
+                 }
+             }
++            root.promotedActivePids = activePids
+         }
+     }
+     function cancelWarmup() {
+@@ -865,28 +856,8 @@
+         }
+     }
+     function warmScenes(csv) {
+-        if (!ready || generateStaticWallpaper || cacheResourceBusy || Date.now() < cacheRetryAfter) return "OFF"
+-        if (cacheSwitches > 0 || Object.keys(pendingLaunches).length || Object.keys(handovers).length) return "BUSY"
+-        cacheReleaseTimer.stop()
+-        const scenes = [...new Set(csv.split(",").filter(x => /^\d+$/.test(x)))]
+-        if (!scenes.length || warming) return "NO_CHANGE"
+-        cacheEnabled = true
+-        cacheScenes = scenes
+-        warmQueue = []
+-        for (const output of computeOutputs()) {
+-            for (const scene of scenes) {
+-                const active = processes[output.key]
+-                const cached = cacheRenderers[cacheKey(output.key, scene)]
+-                if (active?.sceneId === scene || (cached && cached.running && cached.cacheReady)) continue
+-                warmQueue.push({output:output, scene:scene})
+-            }
+-        }
+-        if (!warmQueue.length) return "READY"
+-        warming = true
+-        const pids = Object.values(processes).filter(p => p && p.processId > 0).map(p => p.processId)
+-        warmPromotion.command = ["@HOME@/.local/bin/wallpaper-cache-control", "promote", pids.join(",")]
+-        warmPromotion.running = true
+-        return "PREPARING"
++        // Keep the IPC API compatible without preparing unselected scenes.
++        return "DISABLED"
+     }
+     function startNextWarm() {
+         if (!ready || !warming || !warmQueue.length) { warming = false; cacheRevision++; return }
+@@ -1129,6 +1100,7 @@
+         const keys = Object.keys(processes)
+         for (const key of keys) stopOutput(key)
+         processes = ({})
++        promotedActivePids = ({})
+         launchSignatures = ({})
+         pendingLaunches = ({})
+         for (const key in pendingKillers) {
+@@ -1270,7 +1242,7 @@
+         function status(): string { return root.ready ? "on" : "off" }
+         function prewarm(scenes: string): string { return root.warmScenes(scenes) }
+         function clearCache(): string { root.releaseCache(); return "RELEASING" }
+-        function cacheStatus(): string { return JSON.stringify({mode:"adaptive",warming:root.warming,ready:root.cacheReadyCount(),total:root.cacheScenes.length,parked:Object.keys(root.cacheRenderers).length,switches:root.cacheSwitches,cachedPids:Object.values(root.cacheRenderers).filter(p => p?.processId > 0).map(p => p.processId),gpuAllowed:!root.cacheResourceBusy,gpuReason:root.gpuCacheInfo.reason || "Waiting for monitor",ramReady:Object.keys(root.ramCacheInfo.ready || {}).length,ramBytes:root.ramCacheInfo.bytes || 0}) }
++        function cacheStatus(): string { return JSON.stringify({mode:"on-demand",warming:root.warming,ready:root.cacheReadyCount(),total:root.cacheScenes.length,parked:Object.keys(root.cacheRenderers).length,switches:root.cacheSwitches,cachedPids:Object.values(root.cacheRenderers).filter(p => p?.processId > 0).map(p => p.processId),gpuAllowed:!root.cacheResourceBusy,gpuReason:root.gpuCacheInfo.reason || "Waiting for monitor",ramReady:Object.keys(root.ramCacheInfo.ready || {}).length,ramBytes:root.ramCacheInfo.bytes || 0}) }
+         function picker(): string { return root.openPicker("") }
+         function pickerMonitor(monitor: string): string { return root.openPicker(monitor) }
+         function playlistCreate(name: string): string { return root.createNamedPlaylist(name) }
+@@ -1398,7 +1370,7 @@
+                         previous = null
+                         root.cacheRevision++
+                     } else stopPrevious()
+-                    root.promotedActivePid = candidate.processId
++                    root.promotedActivePids[outputKey] = candidate.processId
+                     console.info("LinuxWallpaperEngine: Seamless handover ready for", outputKey)
+                     syncDebounce.restart()
+                 } else {

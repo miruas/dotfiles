@@ -1,0 +1,54 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "builtin",
+    "source": "arch",
+    "color": {
+      "1": "#d5cbbd",
+      "2": "#c89beb"
+    }
+  },
+  "display": {
+    "color": {
+      "keys": "#d5cbbd",
+      "title": "#d5cbbd"
+    },
+    "percent": {
+      "color": {
+        "green": "#c89beb",
+        "yellow": "#c89beb",
+        "red": "#c89beb"
+      }
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    {
+      "type": "os",
+      "format": "Arch Linux {arch}"
+    },
+    "host",
+    {
+      "type": "command",
+      "key": "Kernel",
+      "text": "uname -sr | cut -d- -f1"
+    },
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "DE",
+    "font",
+    "terminal",
+    "cpu",
+    "gpu",
+    "memory",
+    "swap",
+    {
+      "type": "disk",
+      "key": "Disk (root)",
+      "folders": "/"
+    }
+  ]
+}

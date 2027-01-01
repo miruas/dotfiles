@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Keep the current Hyprland workspace rendering while physical displays sleep."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import sys
+import time
+
+ROOT = Path(os.environ['XDG_RUNTIME_DIR']) / 'screen-active'
+ROOT.mkdir(exist_ok=True, mode=0o700)
+SIGNATURE = os.environ['HYPRLAND_INSTANCE_SIGNATURE']
+STATE = ROOT / 'state.json'
+SECOND = 'SECOND_SCREEN'
+BACKUP = 'SCREEN_ACTIVE_MAIN'
+REMOTE = {'action': None, 'time': 0, 'ok': False}
+
+def ctl(*args):
+    return sp.check_output(['hyprctl', *args], text=True, stderr=sp.PIPE, timeout=8).strip()
+
+def query(name):
+    return json.loads(ctl('-j', name))
+
+def dispatch(expr):
+    result = ctl('dispatch', expr)
+    if result != 'ok':
+        raise RuntimeError(result)
+
+def dsp(name, **kwargs):
+    table = '{' + ','.join(k + '=' + json.dumps(v) for k, v in kwargs.items()) + '}'
+    dispatch('hl.dsp.' + name + '(' + table + ')')
+
+def save(data):
+    data['signature'] = SIGNATURE
+    temp = ROOT / 'state.tmp'
+    temp.write_text(json.dumps(data))
+    temp.replace(STATE)
+
+def load():
+    if STATE.exists():
+        data = json.loads(STATE.read_text())
+        if data.get('signature') == SIGNATURE:
+            return data
+    return {'off': False, 'virtual': None, 'snapshot': None}
+
+def physical(monitors):
+    return [m for m in monitors if m['name'] != SECOND
+            and not m['name'].startswith(('HEADLESS-', 'WL-', 'X11-', 'SCREEN_ACTIVE_'))]
+
+def refresh_rules():
+    result = ctl('eval', 'require("monitor-workspaces").configure()')
+    if result != 'ok':
+        raise RuntimeError(result)
+
+def logical_size(m):
+    w, h = m['width'], m['height']
+    if m.get('transform', 0) % 2:
+        w, h = h, w
+    return w / m['scale'], h / m['scale']
+
+def sync_panel(command, force=False, allow_absent=False):
+    helper = Path.home() / '.local/bin/second-screen-panel'
+    if not os.access(helper, os.X_OK):
+        return False
+    now = time.monotonic()
+    if not allow_absent and not any(m['name'] == SECOND for m in query('monitors')):
+        REMOTE['ok'] = False
+        return False
+    if not force and REMOTE['action'] == command and REMOTE['ok'] and command == 'on':
+        return True
+    retry_after = 10 if REMOTE['ok'] else 3
+    if not force and REMOTE['action'] == command and now - REMOTE['time'] < retry_after:
+        return REMOTE['ok']
+    try:
+        result = sp.run([str(helper), command],
+                        capture_output=True, text=True, timeout=5)
+        ok = result.returncode == 0
+    except (OSError, sp.TimeoutExpired):
+        ok = False
+    REMOTE.update(action=command, time=now, ok=ok)
+    return ok
+
+def ensure(data):
+    monitors = query('monitors')
+    if any(m['name'] == BACKUP for m in monitors):
+        data['virtual'] = BACKUP
+    else:
+        if not physical(monitors):
+            raise RuntimeError('No physical monitor to mirror')
+        ctl('output', 'create', 'headless', BACKUP)
+        data['virtual'] = BACKUP
+        monitors = query('monitors')
+        pm = physical(monitors)
+        if pm:
+            source = pm[0]
+            right = max(m['x'] + logical_size(m)[0] for m in monitors if m['name'] != BACKUP)
+            cfg = {'output': BACKUP, 'mode': '%dx%d@%.3f' % (source['width'], source['height'], source['refreshRate']),
+                   'position': '%dx%d' % (right+100, source['y']), 'scale': source['scale'],
+                   'transform': source.get('transform', 0)}
+            table = '{' + ','.join(k+'='+json.dumps(v) for k,v in cfg.items()) + '}'
+            ctl('eval', 'hl.monitor('+table+')')
+        save(data)
+    refresh_rules()
+    dsp('dpms', action='on', monitor=data['virtual'])
+    return data['virtual']
+
+def snapshot():
+    all_monitors = query('monitors')
+    return {'monitors': [{k: m[k] for k in ('name', 'x', 'y', 'width', 'height', 'scale')}
+                         | {'workspace': m['activeWorkspace']['id']} for m in physical(all_monitors)],
+            'workspaces': {str(w['id']): w['monitor'] for w in query('workspaces')},
+            'window': query('activewindow').get('address'), 'cursor': query('cursorpos'),
+            'focused_monitor': next((m['name'] for m in all_monitors if m['focused']), None)}
+
+def off(data):
+    if not data['off']:
+        data['snapshot'] = snapshot()
+        if not data['snapshot']['monitors']:
+            raise RuntimeError('No physical monitor connected')
+        data['off'] = True
+        save(data)
+    snap = data['snapshot']
+    virtual = ensure(data)
+    main_names = {m['name'] for m in snap['monitors']}
+    for ws in query('workspaces'):
+        if ws['id'] > 0 and ws['monitor'] in main_names:
+            dsp('workspace.move', workspace=ws['id'], monitor=virtual)
+    if snap['monitors']:
+        dsp('focus', workspace=snap['monitors'][0]['workspace'])
+    windows = {c['address'] for c in query('clients')}
+    if snap.get('window') in windows:
+        dsp('focus', window='address:'+snap['window'])
+    elif snap.get('focused_monitor') == SECOND:
+        dsp('focus', monitor=SECOND)
+    vm = next(m for m in query('monitors') if m['name'] == virtual)
+    if snap.get('focused_monitor') in main_names and snap['monitors']:
+        pm = snap['monitors'][0]
+        dsp('cursor.move', x=vm['x']+snap['cursor']['x']-pm['x'],
+            y=vm['y']+snap['cursor']['y']-pm['y'])
+    else:
+        dsp('cursor.move', **snap['cursor'])
+    if sync_panel('off', force=True):
+        data['panel_off'] = True
+    for m in physical(query('monitors')):
+        dsp('dpms', action='off', monitor=m['name'])
+    save(data)
+
+def on(data):
+    monitors = query('monitors')
+    mons = physical(monitors)
+    if not mons:
+        raise RuntimeError('No physical monitor connected; retaining virtual workspace')
+    current_window = query('activewindow').get('address')
+    cursor = query('cursorpos')
+    focused = next((m['name'] for m in monitors if m['focused']), None)
+    virtual = data.get('virtual')
+    vm = next((m for m in monitors if m['name'] == virtual), None)
+    for m in mons:
+        dsp('dpms', action='on', monitor=m['name'])
+    if vm:
+        active_ws = vm['activeWorkspace']['id']
+        destinations = (data.get('snapshot') or {}).get('workspaces', {})
+        available = {m['name'] for m in mons}
+        for ws in query('workspaces'):
+            if ws['monitor'] == virtual:
+                target = destinations.get(str(ws['id']))
+                if target not in available:
+                    target = mons[0]['name']
+                dsp('workspace.move', workspace=ws['id'], monitor=target)
+        dsp('focus', workspace=active_ws)
+        ctl('output', 'remove', virtual)
+        if any(m['name'] == virtual for m in query('monitors')):
+            raise RuntimeError('Virtual output removal could not be verified')
+    data['virtual'] = None
+    data['off'] = False
+    refresh_rules()
+    windows = {c['address'] for c in query('clients')}
+    if current_window in windows:
+        dsp('focus', window='address:'+current_window)
+    elif focused == SECOND and any(m['name'] == SECOND for m in query('monitors')):
+        dsp('focus', monitor=SECOND)
+    if vm and focused == virtual:
+        target = mons[0]
+        w, h = logical_size(target)
+        x = target['x']+min(max(cursor['x']-vm['x'], 0), w-1)
+        y = target['y']+min(max(cursor['y']-vm['y'], 0), h-1)
+        dsp('cursor.move', x=x, y=y)
+    else:
+        dsp('cursor.move', **cursor)
+    if sync_panel('on', force=True, allow_absent=data.get('panel_off', False)):
+        data['panel_off'] = False
+    data['snapshot'] = snapshot()
+    save(data)
+
+def action(command):
+    with (ROOT/'control.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = load()
+        if command == 'status':
+            print(json.dumps({'state': data, 'monitors': [
+                {k: m.get(k) for k in ('name', 'dpmsStatus', 'activeWorkspace')}
+                for m in query('monitors')]}, indent=2))
+        elif command in ('toggle-feedback', 'on-feedback', 'off-feedback', 'status-feedback'):
+            mons = physical(query('monitors'))
+            if not mons:
+                raise RuntimeError('No physical monitor connected')
+            before = any(m['dpmsStatus'] for m in mons)
+            desired = (not before) if command == 'toggle-feedback' else command == 'on-feedback'
+            if command == 'status-feedback':
+                desired = before
+            elif desired != before or bool(data.get('off')) == desired:
+                (on if desired else off)(data)
+            deadline = time.monotonic() + 4
+            while True:
+                observed = physical(query('monitors'))
+                verified = bool(observed) and all(bool(m['dpmsStatus']) == desired for m in observed)
+                if verified or time.monotonic() >= deadline:
+                    break
+                time.sleep(.15)
+            if not verified:
+                raise RuntimeError('Screen power state could not be verified')
+            message = 'Screen Is Awake Now.' if desired else 'Screen Is Asleep Now.'
+            print(json.dumps({'ok': True, 'action': command, 'screen': 'awake' if desired else 'asleep',
+                              'changed': before != desired, 'display': message, 'spoken': message}))
+        elif command == 'ensure':
+            ensure(data)
+        elif command == 'off':
+            off(data)
+        elif command == 'on':
+            on(data)
+        elif command == 'toggle':
+            (on if data['off'] else off)(data)
+        elif command == 'poll':
+            mons = physical(query('monitors'))
+            if not mons:
+                return
+            awake = any(m['dpmsStatus'] for m in mons)
+            if not awake and not data['off']:
+                off(data)
+            elif awake and (data['off'] or data.get('virtual')):
+                on(data)
+            elif awake:
+                updated = snapshot()
+                if updated != data.get('snapshot'):
+                    data['snapshot'] = updated
+                    save(data)
+                if sync_panel('on', allow_absent=data.get('panel_off', False)) and data.get('panel_off'):
+                    data['panel_off'] = False
+                    save(data)
+            else:
+                # Existing backup already renders without being recreated each poll.
+                if not data.get('virtual') or not any(m['name'] == data['virtual'] for m in query('monitors')):
+                    ensure(data)
+                if sync_panel('off') and not data.get('panel_off'):
+                    data['panel_off'] = True
+                    save(data)
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    if command == 'watch':
+        with (ROOT / 'watch.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            while True:
+                action('poll')
+                time.sleep(1)
+    elif command in ('status', 'ensure', 'off', 'on', 'toggle', 'toggle-feedback', 'on-feedback', 'off-feedback', 'status-feedback'):
+        action(command)
+    else:
+        raise RuntimeError('Usage: screen-active status|off|on|toggle|ensure|watch')
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(1)
